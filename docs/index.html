@@ -50,9 +50,9 @@ details.slot.loaded .n{background:rgba(0,200,5,.14);color:var(--green)}
 .opt .p{font-size:15px;font-weight:700;margin-top:1px}
 .opt .w{font-size:10.5px;margin-top:3px;font-weight:600}
 .gold .opt.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px rgba(255,214,10,.45);background:rgba(255,214,10,.08)}
-.gold .opt.on .l,.gold .opt.on .w{color:var(--gold)}
+.gold .opt.on .l{color:var(--gold)}
 .pink .opt.on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 0 14px rgba(255,79,216,.45);background:rgba(255,79,216,.08)}
-.pink .opt.on .l,.pink .opt.on .w{color:var(--pink)}
+.pink .opt.on .l{color:var(--pink)}.opt .w{color:var(--aqua)}
 .err{color:var(--red);font-size:12.5px;padding:10px 4px}
 @media (max-width:520px){.card{flex-direction:column;align-items:stretch}.opts{justify-content:stretch}.opt{flex:1}}
 
@@ -235,12 +235,12 @@ function openWorst(b) {
 function propCard(b) {
   const w = (b.worst_ok || [])[0], ov = b.side === 'over', un = !ov;
   const po = ov ? b.price : b.open_over, pu = un ? b.price : b.open_under;
-  const box = (on, lab, price) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${fmtOdds(price)}</div>${on ? `<div class="w">Worst OK ${w ? fmtOdds(w.odds) : '—'}</div>` : ''}</div>`;
+  const box = (on, lab, price) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${fmtOdds(price)}</div>${on ? `<div class="w">${w ? fmtOdds(w.odds) : '—'}</div>` : ''}</div>`;
   return `<div class="card gold"><div class="ct">${b.player}<span class="tm">${b.team}</span><span class="ty">${propLabel(b.market)}</span></div>
     <div class="opts">${box(ov, 'O ' + b.line, po)}${box(un, 'U ' + b.line, pu)}</div></div>`;
 }
 function openCard(b, gi) {
-  const w = openWorst(b), wtxt = `<div class="w">Worst OK ${w == null ? '—' : fmtOdds(w)}</div>`;
+  const w = openWorst(b), wtxt = `<div class="w">${w == null ? '—' : fmtOdds(w)}</div>`;
   if (b.kind === 'total') {
     const box = (on, lab) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${on ? fmtOdds(b.price) : '&nbsp;'}</div>${on ? wtxt : ''}</div>`;
     return `<div class="card pink"><div class="ct">Total</div>
