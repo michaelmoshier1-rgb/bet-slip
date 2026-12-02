@@ -128,6 +128,9 @@ td.edg{color:var(--gold);font-weight:600}
 .lab2 .sub{color:var(--muted);font-size:11px;white-space:nowrap}
 .row{flex-wrap:nowrap}
 @media (max-width:560px){.lab2 .top{font-size:12px;gap:4px}.lab2 .lg{width:16px;height:16px}.lab2 .sub{font-size:10px}.lab2 .sp{display:none}}
+.pill.on.g,.pill.on.p{border:0;box-shadow:none;background:transparent;padding:0}
+.pill.on{font-size:13px;gap:7px}.pill.on b{font-size:14px}.pill.on .w{font-size:12px}
+@media (max-width:560px){.pill.on{font-size:12px;gap:6px}.pill.on b{font-size:13px}.pill.on .w{font-size:11px}}
 </style>
 </head>
 <body>
@@ -272,6 +275,7 @@ function openWorst(b) {
 
 // one compact line per play: label on the left, the two sides as pills on the right (ours glowing)
 function pill(on, lab, price, worst, theme) {
+  if (!on) return '';            // only the side we're taking
   return `<span class="pill ${on ? 'on ' + theme : 'off ' + theme}"><span class="pl">${lab}</span>${price != null ? `<b>${fmtOdds(price)}</b>` : ''}${on && worst != null ? `<span class="w">${fmtOdds(worst)}</span>` : ''}</span>`;
 }
 function propRow(b) {
