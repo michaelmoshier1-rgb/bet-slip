@@ -131,6 +131,7 @@ td.edg{color:var(--gold);font-weight:600}
 .pill.on.g,.pill.on.p{border:0;box-shadow:none;background:transparent;padding:0}
 .pill.on{font-size:13px;gap:7px}.pill.on b{font-size:14px}.pill.on .w{font-size:12px}
 @media (max-width:560px){.pill.on{font-size:12px;gap:6px}.pill.on b{font-size:13px}.pill.on .w{font-size:11px}}
+tr.bl.p td{background:rgba(255,214,10,.07)}tr.bl.o td{background:rgba(255,79,216,.10)}tr.bl td{border-bottom:2px solid var(--card)}
 </style>
 </head>
 <body>
@@ -390,8 +391,8 @@ function renderResults(m, D) {
     const bs = all.filter(b => b.date === d).sort((a, b) => (a.start_et || '').localeCompare(b.start_et || '') || a.src.localeCompare(b.src));
     const s = summ(bs), g = s.w + s.l + s.p;
     return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgn(s.u) + 'u' : ''}${s.pending ? (g ? ' · ' : '') + s.pending + ' pending' : ''}</span></summary>
-      <div class="scroll"><table><tr><th>Tip</th><th class="l">Board</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
-      ${bs.map(b => `<tr><td>${tm(b.start_et)}</td><td class="l"><span class="src ${b.src}">${b.src === 'p' ? 'PROPS' : '+EDGE'}</span></td>
+      <div class="scroll"><table><tr><th>Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
+      ${bs.map(b => `<tr class="bl ${b.src}"><td>${tm(b.start_et)}</td>
         <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${sgn(b.edge * 100, 1)}%</td>
         <td class="${b.clv == null ? '' : cls(b.clv)}">${b.clv == null ? '—' : sgn(b.clv * 100, 1) + '%'}</td>
         <td><span class="res ${b.result}">${b.result.toUpperCase()}</span></td><td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgn(b.profit) : '—'}</td></tr>`).join('')}
