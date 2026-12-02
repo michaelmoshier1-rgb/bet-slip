@@ -621,8 +621,8 @@ function drawClvTodayCombined(D) {
   const hm = ms => new Date(ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   g += `<text x="${L}" y="${H - 6}">${hm(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${hm(t1)}</text>`;
   g += `<line id="cxh" y1="${T}" y2="${H - B}" stroke="#777" opacity="0"/><circle id="cdd" r="4.5" stroke="#000" stroke-width="2" opacity="0"/><rect id="chit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>`;
-  const lastOf = a => { if (!a.length) return '—'; const v = a[a.length - 1].avg * 100;   // legend keeps its +/- sign
-    return `<span class="${cls(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}%</span>`; };
+  const lastOf = a => { if (!a.length) return '—'; const v = a[a.length - 1].avg * 100;   // legend: color shows the sign
+    return `<span class="${cls(v)}">${Math.abs(v).toFixed(2)}%</span>`; };
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Today's combined CLV">${g}</svg>
     <div class="lg3"><span><i style="background:${col(last.avg)}"></i>Combined</span><span><i style="background:var(--pink);opacity:.5"></i>Spreads ${lastOf(SO)}</span><span><i style="background:var(--gold);opacity:.5"></i>Props ${lastOf(SP)}</span></div>`;
   setV(last);
