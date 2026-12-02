@@ -143,6 +143,7 @@ details.slot .n.cdbox{color:var(--red);background:rgba(255,80,0,.12);font-varian
 .ctv3{text-align:right;line-height:1.2;font-size:18px;font-weight:700}.ctv3 .ev3{display:block;font-size:11px;font-weight:600;margin-top:2px}
 .sub3{font-size:13px;margin:-2px 0 8px}
 #c3 svg text{fill:var(--muted);font-size:10.5px}
+.lg3{display:flex;gap:14px;justify-content:center;color:var(--muted);font-size:11.5px;margin-top:6px}.lg3 i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 </style>
 </head>
 <body>
@@ -416,7 +417,8 @@ function renderResults(m, D) {
       <div class="scroll"><table><tr><th>Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src}"><td>${tm(b.start_et)}</td>
         <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${sgn(b.edge * 100, 1)}%</td>
-        <td class="${b.clv == null ? '' : cls(b.clv)}">${b.clv == null ? '—' : sgn(b.clv * 100, 1) + '%'}</td>
+        ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);   // props: latest price until the real close
+          return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
         <td><span class="res ${b.result}">${b.result.toUpperCase()}</span></td><td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgn(b.profit) : '—'}</td></tr>`).join('')}
       </table></div></details>`; }).join('');
   m.innerHTML = h;
@@ -581,19 +583,28 @@ function drawClvTodayCombined(D) {
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
   const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.ev == null ? '' : `<span class="ev3" style="color:${col(p.ev)}">${sgn(p.ev * 100, 1)}%</span>`}`;
     ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed</span>`; };
-  const W = el.clientWidth || 600, H = 140, L = 40, R = 10, T = 10, B = 22;
-  const m = Math.max(0.5, ...P_.map(p => Math.abs(p.avg * 100))) * 1.15;
-  const t0 = P_[0].ms, t1 = Math.max(last.ms, t0 + 36e5);
+  // each board's own line too: pink = +edge, gold = props
+  const own = x => { const c = (x && x.results && x.results.clv_today) || {};
+    return c.date === D ? (c.points || []).map(p => ({ms: new Date(p.t).getTime(), avg: p.avg})).sort((a, b) => a.ms - b.ms) : []; };
+  const SO = own(O), SP = own(P);
+  const W = el.clientWidth || 600, H = 160, L = 40, R = 10, T = 10, B = 22;
+  const m = Math.max(0.5, ...P_.concat(SO, SP).map(p => Math.abs(p.avg * 100))) * 1.15;
+  const t0 = Math.min(P_[0].ms, ...SO.concat(SP).map(p => p.ms)), t1 = Math.max(last.ms, t0 + 36e5);
   const x = t => L + (W - L - R) * (t - t0) / (t1 - t0), y = v => T + (H - T - B) * (1 - (v + m) / (2 * m));
   const step = m > 3 ? Math.ceil(m / 2) : m > 1.5 ? 1 : 0.5;
   let g = [step, -step].filter(v => Math.abs(v) <= m).map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a2a"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v > 0 ? '+' : ''}${v}%</text>`).join('');
   g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="1.5 6" stroke-linecap="round"/><text x="${L - 6}" y="${y(0) + 3.5}" text-anchor="end">0%</text>`;
-  g += `<path d="${P_.map((p, i) => `${i ? 'L' : 'M'}${x(p.ms).toFixed(1)},${y(p.avg * 100).toFixed(1)}`).join('')}" fill="none" stroke="${col(last.avg)}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const line = (pts, stroke, w, op) => pts.length ? `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.ms).toFixed(1)},${y(p.avg * 100).toFixed(1)}`).join('')}" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-opacity="${op}" stroke-linejoin="round"/>` +
+    `<circle cx="${x(pts[pts.length - 1].ms).toFixed(1)}" cy="${y(pts[pts.length - 1].avg * 100).toFixed(1)}" r="3" fill="${stroke}" fill-opacity="${op}"/>` : '';
+  g += line(SO, 'var(--pink)', 1.4, .4) + line(SP, 'var(--gold)', 1.4, .4);
+  g += `<path d="${P_.map((p, i) => `${i ? 'L' : 'M'}${x(p.ms).toFixed(1)},${y(p.avg * 100).toFixed(1)}`).join('')}" fill="none" stroke="${col(last.avg)}" stroke-width="2.6" stroke-linejoin="round"/>`;
   g += `<circle cx="${x(last.ms).toFixed(1)}" cy="${y(last.avg * 100).toFixed(1)}" r="4.5" fill="${col(last.avg)}"/>`;
   const hm = ms => new Date(ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
   g += `<text x="${L}" y="${H - 6}">${hm(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${hm(t1)}</text>`;
   g += `<line id="cxh" y1="${T}" y2="${H - B}" stroke="#777" opacity="0"/><circle id="cdd" r="4.5" stroke="#000" stroke-width="2" opacity="0"/><rect id="chit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Today's combined CLV">${g}</svg>`;
+  const lastOf = a => a.length ? sgn(a[a.length - 1].avg * 100, 2) + '%' : '—';
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Today's combined CLV">${g}</svg>
+    <div class="lg3"><span><i style="background:${col(last.avg)}"></i>Combined</span><span><i style="background:var(--pink);opacity:.5"></i>+edge ${lastOf(SO)}</span><span><i style="background:var(--gold);opacity:.5"></i>Props ${lastOf(SP)}</span></div>`;
   setV(last);
   const svg = el.querySelector('svg'), xh = svg.querySelector('#cxh'), dd = svg.querySelector('#cdd');
   const mv = e => { const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
