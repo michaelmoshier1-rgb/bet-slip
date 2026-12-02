@@ -508,7 +508,7 @@ function renderModel(m, D) {
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
       <div class="sub2">Chance the combined model's true long-term edge is real (no-vig CLV above 0), from closed bets on both boards since ${dayName(MODEL_SINCE)} (bets the current rules weren't tuned on). Bets in the same game count as one cluster. 95%+ = proven edge.</div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
-    <div class="kpis">${tile('Combined', C)}${tile('Props', Cp, 'gk')}${tile('+edge spreads', Co, 'pk')}</div>`;
+    <div class="kpis">${tile('Combined', C)}${tile('Props', Cp, 'gk')}${tile('Spreads', Co, 'pk')}</div>`;
   drawConf(pts, PJ);
 }
 function drawConf(P, PJ) {
@@ -605,7 +605,7 @@ function drawClvTodayCombined(D) {
   g += `<line id="cxh" y1="${T}" y2="${H - B}" stroke="#777" opacity="0"/><circle id="cdd" r="4.5" stroke="#000" stroke-width="2" opacity="0"/><rect id="chit" x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/>`;
   const lastOf = a => a.length ? sgn(a[a.length - 1].avg * 100, 2) + '%' : '—';
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Today's combined CLV">${g}</svg>
-    <div class="lg3"><span><i style="background:${col(last.avg)}"></i>Combined</span><span><i style="background:var(--pink);opacity:.5"></i>+edge ${lastOf(SO)}</span><span><i style="background:var(--gold);opacity:.5"></i>Props ${lastOf(SP)}</span></div>`;
+    <div class="lg3"><span><i style="background:${col(last.avg)}"></i>Combined</span><span><i style="background:var(--pink);opacity:.5"></i>Spreads ${lastOf(SO)}</span><span><i style="background:var(--gold);opacity:.5"></i>Props ${lastOf(SP)}</span></div>`;
   setV(last);
   const svg = el.querySelector('svg'), xh = svg.querySelector('#cxh'), dd = svg.querySelector('#cdd');
   const mv = e => { const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
