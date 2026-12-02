@@ -145,6 +145,7 @@ details.slot .n.cdbox{color:var(--red);background:rgba(255,80,0,.12);font-varian
 #c3 svg text{fill:var(--muted);font-size:10.5px}
 .lg3{display:flex;gap:14px;justify-content:center;color:var(--muted);font-size:11.5px;margin-top:6px}.lg3 i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 tr.bl.p td.bet{color:var(--gold)}tr.bl.o td.bet{color:var(--pink)}
+.ctv3 .ev3{display:flex;align-items:center;justify-content:flex-end;gap:5px;line-height:1}.ctv3 .ev3>span{line-height:1;display:block}.ctv3 .evl{font-size:8.5px;font-weight:700;letter-spacing:.5px;color:#b8b8bc;padding-top:2px}
 </style>
 </head>
 <body>
@@ -582,7 +583,7 @@ function drawClvTodayCombined(D) {
   const P_ = combinedClvToday(D), tv = document.getElementById('ctv'), ts = document.getElementById('cts');
   if (!P_.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once today's bets have a price to compare against.</div>`; tv.textContent = ''; ts.textContent = ''; return; }
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
-  const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.ev == null ? '' : `<span class="ev3" style="color:${col(p.ev)}">${sgn(p.ev * 100, 1)}%</span>`}`;
+  const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.ev == null ? '' : `<span class="ev3"><span class="evl">EXP ROI</span><span style="color:${col(p.ev)}">${sgn(p.ev * 100, 1)}%</span></span>`}`;
     ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed</span>`; };
   // each board's own line too: pink = +edge, gold = props
   const own = x => { const c = (x && x.results && x.results.clv_today) || {};
