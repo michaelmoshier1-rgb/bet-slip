@@ -137,6 +137,7 @@ tr.bl.p td{background:rgba(255,214,10,.07)}tr.bl.o td{background:rgba(255,79,216
 .ctv{float:right;text-align:right;line-height:1.2;font-size:18px;font-weight:700}.ctv .ev2{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:3px}
 .legend2{color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.5}
 .gd{color:var(--gold)}
+.cd{margin-top:4px;font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;color:var(--red);letter-spacing:.5px;text-shadow:0 0 8px rgba(255,80,0,.4)}
 </style>
 </head>
 <body>
@@ -238,6 +239,11 @@ function weekSlots(D) {         // weekly football bets placed last Sunday (show
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 const slotTime = key => new Date(key + ':00');
+function nextBetDate(now) {
+  const D0 = ymd(now), cands = [];
+  for (let i = 0; i < 8; i++) { const D = addDays(D0, i); daySlots(D).concat(tonightSlots(D)).forEach(s => cands.push(s.key)); }
+  return [...new Set(cands)].map(slotTime).filter(d => d > now).sort((a, b) => a - b)[0] || null;
+}
 function nextBetTime(now) {
   const D0 = ymd(now), cands = [];
   for (let i = 0; i < 8; i++) {
@@ -328,7 +334,8 @@ function render() {
   const ups = [P && P.updated, O && O.updated].filter(Boolean).map(s => new Date(s));
   const last = ups.length ? new Date(Math.max(...ups)) : null;
   document.getElementById('meta').innerHTML =
-    `Updated <b>${last ? tm(last.toISOString()) : '—'}</b><br>Next bets: <b>${nextBetTime(now)}</b>` +
+    `Updated <b>${last ? tm(last.toISOString()) : '—'}</b><br>Next bets <b>${nextBetTime(now)}</b>` +
+    (TAB === 'slip' ? `<div class="cd" id="cd"></div>` : '') +
     (!P || !O ? `<br><span style="color:var(--red)">${!P ? 'Prop Board' : '+edge'} didn't load</span>` : '');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   if (TAB === 'res') { renderResults(document.getElementById('main'), D); return; }
@@ -342,6 +349,7 @@ function render() {
     bySlot(s.key).filter(x => x.b.sport === s.sport && x.b.date >= D), now, G, 'w')).join('');
   const m = document.getElementById('main');
   m.innerHTML = h;
+  tickCountdown();
   m.querySelectorAll('details.slot').forEach(d => d.addEventListener('toggle', () => d.open ? OPEN.add(d.dataset.id) : OPEN.delete(d.dataset.id)));
 }
 
@@ -523,6 +531,19 @@ function drawConf(P, PJ) {
   setV(last);
 }
 
+// live countdown to the next bet time (Plays tab), ticking every second
+function tickCountdown() {
+  const el = document.getElementById('cd');
+  if (!el) return;
+  const now = new Date(), t = nextBetDate(now);
+  if (!t) { el.textContent = ''; return; }
+  let sec = Math.max(0, Math.floor((t - now) / 1000));
+  const d = Math.floor(sec / 86400); sec %= 86400;
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
+  el.textContent = (d ? d + 'd ' : '') + `${pad(h)}:${pad(m)}:${pad(s2)}`;
+  if (t - now < 1000) setTimeout(() => { render(); setTimeout(load, 90 * 1000); }, 1200);   // bet time hit: menu turns green, data re-checked
+}
+setInterval(tickCountdown, 1000);
 async function load() {
   [P, O] = await Promise.all([getJ(SRC.prop), getJ(SRC.open)]);
   if (!P && !O) { document.getElementById('main').innerHTML = '<div class="err">Couldn\'t load either board. Pull to refresh.</div>'; return; }
