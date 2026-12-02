@@ -138,6 +138,7 @@ tr.bl.p td{background:rgba(255,214,10,.07)}tr.bl.o td{background:rgba(255,79,216
 .legend2{color:var(--muted);font-size:11.5px;margin-top:8px;line-height:1.5}
 .gd{color:var(--gold)}
 .cd{margin-top:1px;font-variant-numeric:tabular-nums;font-size:11px;font-weight:700;color:var(--red);letter-spacing:.5px;text-shadow:0 0 8px rgba(255,80,0,.4)}
+details.slot .n.cdbox{color:var(--red);background:rgba(255,80,0,.12);font-variant-numeric:tabular-nums;letter-spacing:.4px;text-shadow:0 0 8px rgba(255,80,0,.35)}
 </style>
 </head>
 <body>
@@ -320,12 +321,12 @@ function slotBody(items, G) {
   }).join('');
 }
 function slotHTML(s, items, now, G, tag) {
-  const t = slotTime(s.key), loaded = now >= t, id = s.key + (tag || '');
+  const t = slotTime(s.key), loaded = now >= t, id = s.key + (tag || ''), nb = nextBetDate(now), isNext = nb && +nb === +t;
   const when = ymd(t) === ymd(now) ? 'today' : ymd(t) === addDays(ymd(now), -1) ? 'last night' : ymd(t) === addDays(ymd(now), 1) ? 'tomorrow' : dayName(ymd(t));
   const n = items.length;
   return `<details class="slot ${loaded ? 'loaded' : ''}" data-id="${id}" ${OPEN.has(id) ? 'open' : ''}>
     <summary><span class="t">${hr(t.getHours())}</span><span class="s">${when} · ${s.who.join(' · ')}</span>
-      <span class="n">${loaded ? n + ' bet' + (n === 1 ? '' : 's') : 'waiting'}</span><span class="chev">›</span></summary>
+      ${!loaded && isNext ? '<span class="n cdbox cdt"></span>' : `<span class="n">${loaded ? n + ' bet' + (n === 1 ? '' : 's') : 'waiting'}</span>`}<span class="chev">›</span></summary>
     <div class="body">${loaded ? (n ? slotBody(items, G) : '<div class="empty">No bets at this time.</div>') : `<div class="empty">Bets load at ${hr(t.getHours())}.</div>`}</div></details>`;
 }
 
@@ -335,7 +336,7 @@ function render() {
   const last = ups.length ? new Date(Math.max(...ups)) : null;
   document.getElementById('meta').innerHTML =
     `Updated <b>${last ? tm(last.toISOString()) : '—'}</b><br>Next bets <b>${nextBetTime(now)}</b>` +
-    `<div class="cd" id="cd"></div>` +
+
     (!P || !O ? `<br><span style="color:var(--red)">${!P ? 'Prop Board' : '+edge'} didn't load</span>` : '');
   tickCountdown();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
@@ -534,14 +535,15 @@ function drawConf(P, PJ) {
 
 // live countdown to the next bet time (Plays tab), ticking every second
 function tickCountdown() {
-  const el = document.getElementById('cd');
-  if (!el) return;
+  const els = document.querySelectorAll('.cdt');
+  if (!els.length) return;
   const now = new Date(), t = nextBetDate(now);
-  if (!t) { el.textContent = ''; return; }
+  if (!t) { els.forEach(e => e.textContent = ''); return; }
   let sec = Math.max(0, Math.floor((t - now) / 1000));
   const d = Math.floor(sec / 86400); sec %= 86400;
   const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = sec % 60;
-  el.textContent = (d ? d + 'd ' : '') + `${pad(h)}:${pad(m)}:${pad(s2)}`;
+  const txt = (d ? d + 'd ' : '') + `${pad(h)}:${pad(m)}:${pad(s2)}`;
+  els.forEach(e => e.textContent = txt);
   if (t - now < 1000) setTimeout(() => { render(); setTimeout(load, 90 * 1000); }, 1200);   // bet time hit: menu turns green, data re-checked
 }
 setInterval(tickCountdown, 1000);
