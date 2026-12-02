@@ -96,6 +96,38 @@ td.edg{color:var(--gold);font-weight:600}
 .res{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px}
 .res.win{background:rgba(0,200,5,.15);color:var(--green)}.res.loss{background:rgba(255,80,0,.15);color:var(--red)}
 .res.push,.res.void,.res.pending{background:var(--card2);color:var(--muted)}
+
+.game{border-top:0;padding:0;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:10px;margin-bottom:4px}
+.row.plain{padding:4px 2px 2px}
+.row.pink{background:rgba(255,79,216,.10);border:0}
+.row.gold{background:rgba(255,214,10,.07);border:0;margin-left:14px}
+.lab{display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:13px;flex-wrap:wrap}
+.lab b{font-weight:700}.lab .at{color:var(--muted);font-size:12px}.lab .mt{color:var(--muted);font-size:11.5px;margin-left:4px}
+.lab .lg{width:18px;height:18px;object-fit:contain}
+.pills{display:inline-flex;gap:5px;margin-left:auto;flex:0 0 auto}
+.pill{display:inline-flex;align-items:baseline;gap:5px;border:1px solid var(--line);background:var(--card2);border-radius:8px;padding:4px 8px;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--text);font-size:12.5px;font-weight:700}
+.pill .w{color:var(--aqua);font-size:11px;font-weight:600}
+.pill.on.g{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 10px rgba(255,214,10,.4);background:rgba(255,214,10,.08)}.pill.on.g .pl{color:var(--gold);font-weight:600}
+.pill.on.p{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 0 10px rgba(255,79,216,.4);background:rgba(255,79,216,.08)}.pill.on.p .pl{color:var(--pink);font-weight:600}
+
+@media (max-width:560px){
+  .row{flex-wrap:nowrap;padding:6px 8px;gap:6px}.row.gold{margin-left:8px}
+  .lab{font-size:12px;gap:4px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+  .lab .mt{font-size:10.5px;margin-left:2px}.lab .sp{display:none}.lab .lg{width:16px;height:16px}
+  .lab b{overflow:hidden;text-overflow:ellipsis}
+  .pills{gap:4px}.pill{padding:3px 6px;font-size:10.5px;gap:4px}.pill b{font-size:11.5px}.pill .w{font-size:10px}
+  .pill.off.p{display:none}
+}
+
+.lab2{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lab2 .top{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;overflow:hidden}
+.lab2 .top b{font-weight:700;overflow:hidden;text-overflow:ellipsis}.lab2 .at{color:var(--muted);font-size:12px}
+.lab2 .lg{width:18px;height:18px;object-fit:contain}
+.lab2 .sub{color:var(--muted);font-size:11px;white-space:nowrap}
+.row{flex-wrap:nowrap}
+@media (max-width:560px){.lab2 .top{font-size:12px;gap:4px}.lab2 .lg{width:16px;height:16px}.lab2 .sub{font-size:10px}.lab2 .sp{display:none}}
 </style>
 </head>
 <body>
@@ -227,6 +259,7 @@ function gameInfo() {
 const PRO_LOGO = {nba: 'nba', nfl: 'nfl'};   // pro teams: ESPN logo by abbreviation when the board didn't send one
 const logoFor = (sport, abbr, url) => url || (PRO_LOGO[sport] && abbr ? `https://a.espncdn.com/i/teamlogos/${PRO_LOGO[sport]}/500/${String(abbr).toLowerCase()}.png` : '');
 const logoImg = src => src ? `<img class="lg" src="${src}" alt="" loading="lazy" onerror="this.remove()">` : '';
+const PROP_SHORT = {pts: 'PTS', reb: 'REB', ast: 'AST', blk: 'BLK', stl: 'STL', ra: 'R+A', pra: 'PRA', pr: 'P+R', pa: 'P+A', fg3m: '3PM', bs: 'B+S', tov: 'TOV'};
 const propLabel = k => (((P && P.markets) || []).find(m => m.key === k) || {}).label || k;
 const minOdds = be => be >= 0.5 ? Math.ceil(-100 * be / (1 - be)) : Math.ceil(100 * (1 - be) / be);
 function openWorst(b) {
@@ -237,24 +270,21 @@ function openWorst(b) {
   return o > 300 ? null : o;
 }
 
-function propCard(b) {
-  const w = (b.worst_ok || [])[0], ov = b.side === 'over', un = !ov;
-  const po = ov ? b.price : b.open_over, pu = un ? b.price : b.open_under;
-  const box = (on, lab, price) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${fmtOdds(price)}</div>${on ? `<div class="w">${w ? fmtOdds(w.odds) : '—'}</div>` : ''}</div>`;
-  return `<div class="card gold"><div class="ct">${b.player}<span class="tm">${b.team}</span><span class="ty">${propLabel(b.market)}</span></div>
-    <div class="opts">${box(ov, 'O ' + b.line, po)}${box(un, 'U ' + b.line, pu)}</div></div>`;
+// one compact line per play: label on the left, the two sides as pills on the right (ours glowing)
+function pill(on, lab, price, worst, theme) {
+  return `<span class="pill ${on ? 'on ' + theme : 'off ' + theme}"><span class="pl">${lab}</span>${price != null ? `<b>${fmtOdds(price)}</b>` : ''}${on && worst != null ? `<span class="w">${fmtOdds(worst)}</span>` : ''}</span>`;
 }
-function openCard(b, gi) {
-  const w = openWorst(b), wtxt = `<div class="w">${w == null ? '—' : fmtOdds(w)}</div>`;
-  if (b.kind === 'total') {
-    const box = (on, lab) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${on ? fmtOdds(b.price) : '&nbsp;'}</div>${on ? wtxt : ''}</div>`;
-    return `<div class="card pink"><div class="ct">Total</div>
-      <div class="opts">${box(b.side === 'over', 'O ' + b.line)}${box(b.side === 'under', 'U ' + b.line)}</div></div>`;
-  }
+function propRow(b) {
+  const w = (b.worst_ok || [])[0], ov = b.side === 'over';
+  return `<div class="row gold"><span class="lab2"><span class="top"><b>${b.player}</b></span><span class="sub">${b.team} · ${propLabel(b.market)}</span></span>
+    <span class="pills">${pill(ov, 'O ' + b.line, ov ? b.price : b.open_over, w && w.odds, 'g')}${pill(!ov, 'U ' + b.line, ov ? b.open_under : b.price, w && w.odds, 'g')}</span></div>`;
+}
+function openPills(b, gi) {
+  const w = openWorst(b);
+  if (b.kind === 'total') return pill(b.side === 'over', 'O ' + b.line, b.side === 'over' ? b.price : null, w, 'p') + pill(b.side === 'under', 'U ' + b.line, b.side === 'under' ? b.price : null, w, 'p');
   const away = gi.away || (b.side === 'away' ? b.team : b.opp), home = gi.home || (b.side === 'home' ? b.team : b.opp);
-  const box = (team, on) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${team} ${fmtLine(on ? b.line : -b.line)}</div><div class="p">${on ? fmtOdds(b.price) : '&nbsp;'}</div>${on ? wtxt : ''}</div>`;
-  return `<div class="card pink"><div class="ct">Spread</div>
-    <div class="opts">${box(away, b.side === 'away')}${box(home, b.side === 'home')}</div></div>`;
+  const side = (team, on) => pill(on, `${team} ${fmtLine(on ? b.line : -b.line)}`, on ? b.price : null, w, 'p');
+  return side(away, b.side === 'away') + side(home, b.side === 'home');
 }
 function slotBody(items, G) {
   if (!items.length) return '';
@@ -262,14 +292,15 @@ function slotBody(items, G) {
   items.forEach(it => { if (!games.has(it.gkey)) games.set(it.gkey, []); games.get(it.gkey).push(it); });
   const start = k => (G[k] && G[k].start) || games.get(k)[0].b.start_et || '';
   return [...games.keys()].sort((a, b) => start(a).localeCompare(start(b))).map(k => {
-    const its = games.get(k), gi = G[k] || {}, ob = its.find(i => i.src === 'open');
-    const sport = k.split('|')[0], first = its[0].b;
-    const title = gi.away && gi.home
-      ? `${logoImg(logoFor(sport, gi.away, gi.awayLogo))}${gi.away} <span class="at">@</span> ${logoImg(logoFor(sport, gi.home, gi.homeLogo))}${gi.home}`
-      : ob ? ob.b.matchup : `${logoImg(logoFor(sport, first.team))}${first.team} <span class="at">vs</span> ${logoImg(logoFor(sport, first.opp))}${first.opp}`;
-    const cards = its.filter(i => i.src === 'open').map(i => openCard(i.b, gi)).join('') +
-      its.filter(i => i.src === 'prop').sort((a, b) => a.b.player.localeCompare(b.b.player)).map(i => propCard(i.b)).join('');
-    return `<div class="game"><div class="gh"><span><b>${title}</b> · ${SPORT_LABEL[sport] || sport.toUpperCase()}</span><span>${dayName(first.date)} · ${tm(start(k))}</span></div>${cards}</div>`;
+    const its = games.get(k), gi = G[k] || {}, sport = k.split('|')[0], first = its[0].b;
+    const ob = its.filter(i => i.src === 'open'), props = its.filter(i => i.src === 'prop').sort((a, b) => a.b.player.localeCompare(b.b.player));
+    const mu = gi.away && gi.home
+      ? `${logoImg(logoFor(sport, gi.away, gi.awayLogo))}<b>${gi.away}</b><span class="at">@</span>${logoImg(logoFor(sport, gi.home, gi.homeLogo))}<b>${gi.home}</b>`
+      : ob.length ? `<b>${ob[0].b.matchup}</b>` : `${logoImg(logoFor(sport, first.team))}<b>${first.team}</b><span class="at">vs</span>${logoImg(logoFor(sport, first.opp))}<b>${first.opp}</b>`;
+    const meta = `<span class="sub"><span class="sp">${SPORT_LABEL[sport] || sport.toUpperCase()} · </span>${start(k) ? dayName(ymd(new Date(start(k)))) + ' · ' + tm(start(k)) : dayName(first.date)}</span>`;
+    // the game line carries its spread/total; props follow underneath, one line each
+    const head = `<div class="row ${ob.length ? 'pink' : 'plain'}"><span class="lab2"><span class="top">${mu}</span>${meta}</span>${ob.length ? `<span class="pills">${ob.map(i => openPills(i.b, gi)).join('')}</span>` : ''}</div>`;
+    return `<div class="game">${head}${props.map(i => propRow(i.b)).join('')}</div>`;
   }).join('');
 }
 function slotHTML(s, items, now, G, tag) {
