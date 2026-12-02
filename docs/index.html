@@ -37,7 +37,8 @@ details.slot.loaded .n{background:rgba(0,200,5,.14);color:var(--green)}
 .game{border-top:1px solid var(--line);padding:12px 2px 4px}
 .game:first-child{border-top:0;padding-top:2px}
 .gh{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:8px}
-.gh b{color:var(--text);font-size:14px;font-weight:700}
+.gh{align-items:center}.gh b{color:var(--text);font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.gh .lg{width:22px;height:22px;object-fit:contain}.gh .at{color:var(--muted);font-weight:500;margin:0 2px}
 .card{border-radius:12px;padding:11px 12px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .card.gold{background:rgba(255,214,10,.05);border:1px solid rgba(255,214,10,.28)}
 .card.pink{background:rgba(255,79,216,.06);border:1px solid rgba(255,79,216,.32)}
@@ -218,10 +219,14 @@ function allBets() {
 function gameInfo() {
   const g = {};
   Object.entries((O && O.boards) || {}).forEach(([sp, rows]) => (rows || []).forEach(r =>
-    g[sp + '|' + r.id] = {away: r.away && r.away.abbr, home: r.home && r.home.abbr, start: r.start_et, sport: sp}));
+    g[sp + '|' + r.id] = {away: r.away && r.away.abbr, home: r.home && r.home.abbr, start: r.start_et, sport: sp,
+      awayLogo: r.away && r.away.logo, homeLogo: r.home && r.home.logo}));
   ((P && P.games) || []).forEach(r => { g['nba|' + r.id] = g['nba|' + r.id] || {away: r.away, home: r.home, start: r.start_et, sport: 'nba'}; });
   return g;
 }
+const PRO_LOGO = {nba: 'nba', nfl: 'nfl'};   // pro teams: ESPN logo by abbreviation when the board didn't send one
+const logoFor = (sport, abbr, url) => url || (PRO_LOGO[sport] && abbr ? `https://a.espncdn.com/i/teamlogos/${PRO_LOGO[sport]}/500/${String(abbr).toLowerCase()}.png` : '');
+const logoImg = src => src ? `<img class="lg" src="${src}" alt="" loading="lazy" onerror="this.remove()">` : '';
 const propLabel = k => (((P && P.markets) || []).find(m => m.key === k) || {}).label || k;
 const minOdds = be => be >= 0.5 ? Math.ceil(-100 * be / (1 - be)) : Math.ceil(100 * (1 - be) / be);
 function openWorst(b) {
@@ -259,7 +264,9 @@ function slotBody(items, G) {
   return [...games.keys()].sort((a, b) => start(a).localeCompare(start(b))).map(k => {
     const its = games.get(k), gi = G[k] || {}, ob = its.find(i => i.src === 'open');
     const sport = k.split('|')[0], first = its[0].b;
-    const title = gi.away && gi.home ? `${gi.away} @ ${gi.home}` : ob ? ob.b.matchup : `${first.team} vs ${first.opp}`;
+    const title = gi.away && gi.home
+      ? `${logoImg(logoFor(sport, gi.away, gi.awayLogo))}${gi.away} <span class="at">@</span> ${logoImg(logoFor(sport, gi.home, gi.homeLogo))}${gi.home}`
+      : ob ? ob.b.matchup : `${logoImg(logoFor(sport, first.team))}${first.team} <span class="at">vs</span> ${logoImg(logoFor(sport, first.opp))}${first.opp}`;
     const cards = its.filter(i => i.src === 'open').map(i => openCard(i.b, gi)).join('') +
       its.filter(i => i.src === 'prop').sort((a, b) => a.b.player.localeCompare(b.b.player)).map(i => propCard(i.b)).join('');
     return `<div class="game"><div class="gh"><span><b>${title}</b> · ${SPORT_LABEL[sport] || sport.toUpperCase()}</span><span>${dayName(first.date)} · ${tm(start(k))}</span></div>${cards}</div>`;
