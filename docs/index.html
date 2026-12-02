@@ -335,8 +335,9 @@ function render() {
   const last = ups.length ? new Date(Math.max(...ups)) : null;
   document.getElementById('meta').innerHTML =
     `Updated <b>${last ? tm(last.toISOString()) : '—'}</b><br>Next bets <b>${nextBetTime(now)}</b>` +
-    (TAB === 'slip' ? `<div class="cd" id="cd"></div>` : '') +
+    `<div class="cd" id="cd"></div>` +
     (!P || !O ? `<br><span style="color:var(--red)">${!P ? 'Prop Board' : '+edge'} didn't load</span>` : '');
+  tickCountdown();
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   if (TAB === 'res') { renderResults(document.getElementById('main'), D); return; }
   if (TAB === 'model') { renderModel(document.getElementById('main'), D); return; }
