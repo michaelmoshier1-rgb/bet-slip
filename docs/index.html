@@ -62,10 +62,10 @@ nav button{flex:0 0 auto;background:var(--card);color:var(--muted);border:1px so
 nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4}
 .hero{margin:8px 4px 14px}
 .hero .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-#hv{font-size:44px;font-weight:700;letter-spacing:-1px;line-height:1.05}
+#hv{font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:1.05;color:var(--text)!important}
 .roi{font-size:15px;font-weight:700}
 .chg{font-size:15px;font-weight:700;margin:6px 0 10px}
-.chg i{font-style:normal;margin-right:6px;font-size:13px}.chg span{color:var(--text);font-weight:500;margin-left:4px}
+.chg i{font-style:normal;margin-right:6px;font-size:13px}.chg span{color:var(--muted);font-weight:500;margin-left:4px}
 .up{color:var(--green)}.down{color:var(--red)}.flat{color:var(--muted)}
 #c1{margin:0 -4px;touch-action:pan-y}svg{display:block;width:100%;overflow:visible}svg text{fill:var(--muted);font-size:10.5px}
 .rng{display:flex;justify-content:space-between;margin-top:10px;padding:0 2px}
@@ -148,8 +148,9 @@ tr.bl.p td.bet{color:var(--gold)}tr.bl.o td.bet{color:var(--pink)}
 .ctv3 .ev3{display:flex;align-items:center;justify-content:flex-end;gap:5px;line-height:1}.ctv3 .ev3>span{line-height:1;display:block}.ctv3 .evl{font-size:8.5px;font-weight:700;letter-spacing:.5px;color:#b8b8bc;padding-top:2px}
 .kpi.bt .rec2{font-size:16px;font-weight:700;color:var(--text);margin-top:6px}
 .kpi.bt .ln{font-size:13.5px;font-weight:700;margin-top:4px;display:flex;gap:6px;align-items:baseline}
-.kpi.bt .ln .lb{color:var(--text);font-weight:600;font-size:12px;letter-spacing:.3px}.kpi.bt .nil{color:var(--muted)}
+.kpi.bt .ln .lb{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.3px}.kpi.bt .nil{color:var(--muted)}
 .kpi.bt .pd{color:var(--muted);font-size:12px;margin-top:5px}
+#hr .rl{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.4px}
 </style>
 </head>
 <body>
@@ -455,7 +456,7 @@ function drawPL(all, D, T) {
   const N = Math.max(pts.length - 1, 1), col = cur - base >= -1e-9 ? 'var(--green)' : 'var(--red)';
   const riskTo = k => inR.slice(0, k).reduce((a, e) => a + e.r, 0);
   const setHead = (chg, risk) => { hv.textContent = sgnP(chg) + 'u'; hv.className = cls(chg) || ''; const roi = risk ? chg / risk : null;
-    hr_.className = 'roi'; hr_.style.color = 'var(--text)'; hr_.innerHTML = roi == null ? '' : 'ROI ' + cv(roi * 100, 1, '%'); };
+    hr_.className = 'roi'; hr_.style.color = 'var(--text)'; hr_.innerHTML = roi == null ? '' : '<span class="rl">ROI</span> ' + cv(roi * 100, 1, '%'); };
   const tc = Math.abs(T.u) < 5e-4 ? 'flat' : T.u > 0 ? 'up' : 'down';
   hc.className = 'chg ' + tc; hc.innerHTML = `<i>${tc === 'down' ? '▼' : '▲'}</i>${sgnP(T.u)}u (${rec(T)}) <span>Today</span>`;
   setHead(cur - base, riskTo(inR.length));
