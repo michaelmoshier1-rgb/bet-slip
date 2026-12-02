@@ -403,7 +403,7 @@ function renderResults(m, D) {
     ${kpi('CLV', S.clv == null ? '—' : sgn(S.clv * 100, 2) + '%', S.clvn + ' closed bets', cls(S.clv))}
   </div><div class="kpis">
     ${kpi('Props', sgn(Sp.u) + 'u', `${rec(Sp)}${Sp.roi != null ? ' · ROI ' + sgn(Sp.roi * 100, 1) + '%' : ''}${Sp.clv != null ? ' · CLV ' + sgn(Sp.clv * 100, 1) + '%' : ''}${Sp.pending ? ' · ' + Sp.pending + ' pending' : ''}`, cls(Sp.u), 'gk')}
-    ${kpi('+edge spreads', sgn(So.u) + 'u', `${rec(So)}${So.roi != null ? ' · ROI ' + sgn(So.roi * 100, 1) + '%' : ''}${So.clv != null ? ' · CLV ' + sgn(So.clv * 100, 1) + '%' : ''}${So.pending ? ' · ' + So.pending + ' pending' : ''}`, cls(So.u), 'pk')}
+    ${kpi('Spreads', sgn(So.u) + 'u', `${rec(So)}${So.roi != null ? ' · ROI ' + sgn(So.roi * 100, 1) + '%' : ''}${So.clv != null ? ' · CLV ' + sgn(So.clv * 100, 1) + '%' : ''}${So.pending ? ' · ' + So.pending + ' pending' : ''}`, cls(So.u), 'pk')}
   </div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
