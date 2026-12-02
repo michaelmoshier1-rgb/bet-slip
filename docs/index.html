@@ -151,6 +151,8 @@ tr.bl.p td.bet{color:var(--gold)}tr.bl.o td.bet{color:var(--pink)}
 .kpi.bt .ln .lb{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.3px}.kpi.bt .nil{color:var(--muted)}
 .kpi.bt .pd{color:var(--muted);font-size:12px;margin-top:5px}
 #hr .rl{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.4px}
+details.slot.loaded.none{border-color:rgba(255,80,0,.45)}details.slot.loaded.none>summary{color:var(--red)}
+details.slot.loaded.none>summary .t{text-shadow:0 0 10px rgba(255,80,0,.45)}details.slot.loaded.none .n{background:rgba(255,80,0,.14);color:var(--red)}
 </style>
 </head>
 <body>
@@ -336,7 +338,7 @@ function slotHTML(s, items, now, G, tag) {
   const t = slotTime(s.key), loaded = now >= t, id = s.key + (tag || ''), nb = nextBetDate(now), isNext = nb && +nb === +t;
   const when = ymd(t) === ymd(now) ? 'today' : ymd(t) === addDays(ymd(now), -1) ? 'last night' : ymd(t) === addDays(ymd(now), 1) ? 'tomorrow' : dayName(ymd(t));
   const n = items.length;
-  return `<details class="slot ${loaded ? 'loaded' : ''}" data-id="${id}" ${OPEN.has(id) ? 'open' : ''}>
+  return `<details class="slot ${loaded ? (n ? 'loaded' : 'loaded none') : ''}" data-id="${id}" ${OPEN.has(id) ? 'open' : ''}>
     <summary><span class="t">${hr(t.getHours())}</span><span class="s">${when} · ${s.who.join(' · ')}</span>
       ${!loaded && isNext ? '<span class="n cdbox cdt"></span>' : `<span class="n">${loaded ? n + ' bet' + (n === 1 ? '' : 's') : 'waiting'}</span>`}<span class="chev">›</span></summary>
     <div class="body">${loaded ? (n ? slotBody(items, G) : '<div class="empty">No bets at this time.</div>') : `<div class="empty">Bets load at ${hr(t.getHours())}.</div>`}</div></details>`;
