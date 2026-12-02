@@ -92,7 +92,7 @@ tr:last-child td{border-bottom:0}
 td.bet{font-weight:600;text-align:left}td.bet .tm{color:var(--muted);font-weight:500;margin-left:4px}
 .src{font-size:10px;font-weight:700;border-radius:6px;padding:2px 6px;letter-spacing:.3px}
 .src.p{color:#000;background:var(--gold)}.src.o{color:#000;background:var(--pink)}
-td.edg{color:var(--gold);font-weight:600}
+td.edg{color:var(--aqua);font-weight:600}
 .res{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px}
 .res.win{background:rgba(0,200,5,.15);color:var(--green)}.res.loss{background:rgba(255,80,0,.15);color:var(--red)}
 .res.push,.res.void,.res.pending{background:var(--card2);color:var(--muted)}
@@ -416,7 +416,7 @@ function renderResults(m, D) {
     return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgn(s.u) + 'u' : ''}${s.pending ? (g ? ' · ' : '') + s.pending + ' pending' : ''}</span></summary>
       <div class="scroll"><table><tr><th>Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src}"><td>${tm(b.start_et)}</td>
-        <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${sgn(b.edge * 100, 1)}%</td>
+        <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);   // props: latest price until the real close
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
         <td><span class="res ${b.result}">${b.result.toUpperCase()}</span></td><td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgn(b.profit) : '—'}</td></tr>`).join('')}
