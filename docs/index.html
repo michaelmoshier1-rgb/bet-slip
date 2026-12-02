@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Bet Slip</title>
+<style>
+:root{--bg:#000;--card:#121214;--card2:#1a1a1d;--line:#26262a;--text:#f2f2f4;--muted:#8a8a8e;
+  --gold:#ffd60a;--pink:#ff4fd8;--aqua:#40e0d0;--green:#00c805;--red:#ff5000}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-bottom:40px}
+header{padding:18px 16px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;max-width:900px;margin:0 auto}
+.logo{font-size:26px;font-weight:800;letter-spacing:-.6px;line-height:1}
+.logo .a{color:var(--gold);text-shadow:0 0 10px rgba(255,214,10,.55)}.logo .b{color:var(--pink);text-shadow:0 0 10px rgba(255,79,216,.55)}
+.meta{color:var(--muted);font-size:12px;text-align:right;line-height:1.6}
+.meta b{color:var(--text);font-weight:600}
+main{padding:6px 12px 0;max-width:900px;margin:0 auto}
+.sec{color:var(--muted);font-size:11.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin:22px 4px 8px}
+.sec:first-child{margin-top:6px}
+details.slot{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+details.slot>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;color:var(--muted)}
+details.slot>summary::-webkit-details-marker{display:none}
+details.slot .t{font-size:16px;font-weight:700}
+details.slot .s{font-size:12px;flex:1}
+details.slot .n{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--card2)}
+details.slot .chev{font-size:18px;transition:transform .15s}
+details.slot[open] .chev{transform:rotate(90deg)}
+details.slot.loaded{border-color:rgba(64,224,208,.45)}
+details.slot.loaded>summary{color:var(--aqua)}
+details.slot.loaded>summary .t{text-shadow:0 0 10px rgba(64,224,208,.45)}
+details.slot.loaded .n{background:rgba(64,224,208,.14);color:var(--aqua)}
+.body{padding:0 12px 12px}
+.empty{color:var(--muted);font-size:13px;padding:6px 4px 4px}
+.game{border-top:1px solid var(--line);padding:12px 2px 4px}
+.game:first-child{border-top:0;padding-top:2px}
+.gh{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:8px}
+.gh b{color:var(--text);font-size:14px;font-weight:700}
+.card{border-radius:12px;padding:11px 12px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card.gold{background:rgba(255,214,10,.05);border:1px solid rgba(255,214,10,.28)}
+.card.pink{background:rgba(255,79,216,.06);border:1px solid rgba(255,79,216,.32)}
+.ct{font-size:14px;font-weight:700;line-height:1.35}
+.ct .tm{color:var(--muted);font-weight:600;font-size:12px;margin-left:4px}
+.ct .ty{display:block;color:var(--muted);font-weight:500;font-size:12px}
+.opts{display:flex;gap:7px;flex:0 0 auto}
+.opt{min-width:86px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:7px 8px;text-align:center}
+.opt .l{font-size:12px;color:var(--muted);font-weight:600}
+.opt .p{font-size:15px;font-weight:700;margin-top:1px}
+.opt .w{font-size:10.5px;margin-top:3px;font-weight:600}
+.gold .opt.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px rgba(255,214,10,.45);background:rgba(255,214,10,.08)}
+.gold .opt.on .l,.gold .opt.on .w{color:var(--gold)}
+.pink .opt.on{border-color:var(--pink);box-shadow:0 0 0 1px var(--pink),0 0 14px rgba(255,79,216,.45);background:rgba(255,79,216,.08)}
+.pink .opt.on .l,.pink .opt.on .w{color:var(--pink)}
+.err{color:var(--red);font-size:12.5px;padding:10px 4px}
+@media (max-width:520px){.card{flex-direction:column;align-items:stretch}.opts{justify-content:stretch}.opt{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="logo"><span class="a">Bet</span> <span class="b">Slip</span></h1>
+  <div class="meta" id="meta">Loading…</div>
+</header>
+<main id="main"></main>
+<script>
+// Reads the two boards' published data (each refreshes every 15 min) and lays every placed bet out by bet time.
+const SRC = {
+  prop: ['https://michaelmoshier1-rgb.github.io/prop-board/data.json', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/prop-board/main/docs/data.json'],
+  open: ['https://michaelmoshier1-rgb.github.io/open-board/data.json', 'https://raw.githubusercontent.com/michaelmoshier1-rgb/open-board/main/docs/data.json'],
+};
+const DAY_RESET_HOUR = 4;      // before 4am the page still shows yesterday's betting day
+const SPORT_LABEL = {nba: 'NBA', ncaab: 'NCAAB', nfl: 'NFL', ncaaf: 'NCAAF'};
+let P = null, O = null;
+const OPEN = new Set();       // menus the user has opened (kept across refreshes)
+
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d); };
+const at = (s, h) => new Date(`${s}T${pad(h)}:00`);
+const hr = h => `${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}`;
+const fmtOdds = o => o == null ? '—' : (o > 0 ? '+' + o : '' + o);
+const fmtLine = l => l == null ? '—' : (l === 0 ? 'PK' : (l > 0 ? '+' + l : '' + l));
+const tm = iso => iso ? new Date(iso).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) : '';
+const dayName = s => new Date(s + 'T12:00').toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'});
+const slotKey = (s, h) => `${s}T${pad(h)}`;
+
+async function getJ(urls) {
+  for (const u of urls) {
+    try { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) return await r.json(); } catch (e) {}
+  }
+  return null;
+}
+
+// ---- bet times ("set in stone": from each board's own lock settings) ----
+function propHours() { const s = (P && P.scan_hours) || {night: 23, day: [8, 11]}; return {night: s.night ?? 23, day: s.day || [8, 11]}; }
+function openSports() { return (O && O.sports) || []; }
+function sundayBefore(gameDate) {             // same rule as the open board: the Sunday before that game's week
+  const js = new Date(gameDate + 'T12:00').getDay();   // Sun=0
+  const back = js >= 2 ? js : js + 7;
+  return addDays(gameDate, -back);
+}
+function openRuleSlot(sp, gameDate) {
+  if (sp.lock === 'night') return slotKey(addDays(gameDate, -1), sp.lock_hour);
+  if (sp.lock === 'day') return slotKey(gameDate, sp.lock_hour);
+  return slotKey(sundayBefore(gameDate), sp.lock_hour);
+}
+function propSlot(b) {
+  const h = propHours();
+  if (b.scan === 'night') return slotKey(addDays(b.date, -1), h.night);
+  const m = /(\d+)/.exec(b.scan || '');
+  return m ? slotKey(b.date, +m[1]) : slotKey(b.date, h.day[0]);
+}
+function openSlot(b) {
+  const sp = openSports().find(s => s.key === b.sport);
+  if (!sp) return null;
+  // bets placed under an older schedule keep the time they were actually placed when it is a real bet time
+  if (b.locked_at) {
+    const d = new Date(b.locked_at), h = d.getHours();
+    if (h >= 22) return slotKey(ymd(d), 23);
+    if (h < 2) return slotKey(addDays(ymd(d), -1), 23);
+    if ([...new Set(openSports().map(s => s.lock_hour).concat(propHours().day))].includes(h) && (sp.lock !== 'sunday' || d.getDay() === 0)) return slotKey(ymd(d), h);
+  }
+  return openRuleSlot(sp, b.date);
+}
+
+// the bet times of one betting day (11pm the night before through the day's last bet time)
+function daySlots(D) {
+  const ph = propHours(), m = new Map();
+  const add = (key, who) => { if (!m.has(key)) m.set(key, new Set()); m.get(key).add(who); };
+  add(slotKey(addDays(D, -1), ph.night), 'Props');
+  ph.day.forEach(h => add(slotKey(D, h), 'Props'));
+  const sunday = new Date(D + 'T12:00').getDay() === 0;
+  openSports().forEach(sp => {
+    const lab = (sp.label || sp.key.toUpperCase()) + ' spreads';
+    if (sp.lock === 'night') add(slotKey(addDays(D, -1), sp.lock_hour), lab);
+    else if (sp.lock === 'day') add(slotKey(D, sp.lock_hour), lab);
+    else if (sunday) add(slotKey(D, sp.lock_hour), (sp.label || sp.key.toUpperCase()) + ' · week');
+  });
+  return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, w]) => ({key: k, who: [...w]}));
+}
+function tonightSlots(D) {      // tonight's night-before bets (for tomorrow's games)
+  const ph = propHours(), m = new Map();
+  const add = (key, who) => { if (!m.has(key)) m.set(key, new Set()); m.get(key).add(who); };
+  add(slotKey(D, ph.night), 'Props');
+  openSports().filter(sp => sp.lock === 'night').forEach(sp => add(slotKey(D, sp.lock_hour), (sp.label || sp.key) + ' spreads'));
+  return [...m.entries()].map(([k, w]) => ({key: k, who: [...w]}));
+}
+function weekSlots(D) {         // weekly football bets placed last Sunday (shown all week while games are ahead)
+  const js = new Date(D + 'T12:00').getDay();
+  if (js === 0) return [];
+  const sun = addDays(D, -js);
+  return openSports().filter(sp => sp.lock === 'sunday')
+    .map(sp => ({key: slotKey(sun, sp.lock_hour), who: [(sp.label || sp.key.toUpperCase()) + ' · week'], sport: sp.key}))
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+const slotTime = key => new Date(key + ':00');
+function nextBetTime(now) {
+  const D0 = ymd(now), cands = [];
+  for (let i = 0; i < 8; i++) {
+    const D = addDays(D0, i);
+    daySlots(D).concat(tonightSlots(D)).forEach(s => cands.push(s.key));
+  }
+  const t = [...new Set(cands)].map(slotTime).filter(d => d > now).sort((a, b) => a - b)[0];
+  if (!t) return '—';
+  const same = ymd(t) === ymd(now), tom = ymd(t) === addDays(ymd(now), 1);
+  return `${hr(t.getHours())} ${same ? 'today' : tom ? 'tomorrow' : dayName(ymd(t))}`;
+}
+
+// ---- bets ----
+function allBets() {
+  const out = [];
+  ((P && P.results && P.results.days) || []).forEach(d => (d.bets || []).forEach(b => out.push({src: 'prop', b, slot: propSlot(b), gkey: 'nba|' + b.game})));
+  ((O && O.results && O.results.log) || []).forEach(b => { const s = openSlot(b); if (s) out.push({src: 'open', b, slot: s, gkey: b.sport + '|' + b.game}); });
+  return out;
+}
+function gameInfo() {
+  const g = {};
+  Object.entries((O && O.boards) || {}).forEach(([sp, rows]) => (rows || []).forEach(r =>
+    g[sp + '|' + r.id] = {away: r.away && r.away.abbr, home: r.home && r.home.abbr, start: r.start_et, sport: sp}));
+  ((P && P.games) || []).forEach(r => { g['nba|' + r.id] = g['nba|' + r.id] || {away: r.away, home: r.home, start: r.start_et, sport: 'nba'}; });
+  return g;
+}
+const propLabel = k => (((P && P.markets) || []).find(m => m.key === k) || {}).label || k;
+const minOdds = be => be >= 0.5 ? Math.ceil(-100 * be / (1 - be)) : Math.ceil(100 * (1 - be) / be);
+function openWorst(b) {
+  if (b.p_model == null || !O) return null;
+  const be = b.p_model - (O.threshold || 0.03);
+  if (be <= 0.01) return null;
+  const o = Math.max(minOdds(be), O.min_odds ?? -150);
+  return o > 300 ? null : o;
+}
+
+function propCard(b) {
+  const w = (b.worst_ok || [])[0], ov = b.side === 'over', un = !ov;
+  const po = ov ? b.price : b.open_over, pu = un ? b.price : b.open_under;
+  const box = (on, lab, price) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${fmtOdds(price)}</div>${on ? `<div class="w">Worst OK ${w ? fmtOdds(w.odds) : '—'}</div>` : ''}</div>`;
+  return `<div class="card gold"><div class="ct">${b.player}<span class="tm">${b.team}</span><span class="ty">${propLabel(b.market)}</span></div>
+    <div class="opts">${box(ov, 'O ' + b.line, po)}${box(un, 'U ' + b.line, pu)}</div></div>`;
+}
+function openCard(b, gi) {
+  const w = openWorst(b), wtxt = `<div class="w">Worst OK ${w == null ? '—' : fmtOdds(w)}</div>`;
+  if (b.kind === 'total') {
+    const box = (on, lab) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${lab}</div><div class="p">${on ? fmtOdds(b.price) : '&nbsp;'}</div>${on ? wtxt : ''}</div>`;
+    return `<div class="card pink"><div class="ct">Total</div>
+      <div class="opts">${box(b.side === 'over', 'O ' + b.line)}${box(b.side === 'under', 'U ' + b.line)}</div></div>`;
+  }
+  const away = gi.away || (b.side === 'away' ? b.team : b.opp), home = gi.home || (b.side === 'home' ? b.team : b.opp);
+  const box = (team, on) => `<div class="opt ${on ? 'on' : ''}"><div class="l">${team} ${fmtLine(on ? b.line : -b.line)}</div><div class="p">${on ? fmtOdds(b.price) : '&nbsp;'}</div>${on ? wtxt : ''}</div>`;
+  return `<div class="card pink"><div class="ct">Spread</div>
+    <div class="opts">${box(away, b.side === 'away')}${box(home, b.side === 'home')}</div></div>`;
+}
+function slotBody(items, G) {
+  if (!items.length) return '';
+  const games = new Map();
+  items.forEach(it => { if (!games.has(it.gkey)) games.set(it.gkey, []); games.get(it.gkey).push(it); });
+  const start = k => (G[k] && G[k].start) || games.get(k)[0].b.start_et || '';
+  return [...games.keys()].sort((a, b) => start(a).localeCompare(start(b))).map(k => {
+    const its = games.get(k), gi = G[k] || {}, ob = its.find(i => i.src === 'open');
+    const sport = k.split('|')[0], first = its[0].b;
+    const title = gi.away && gi.home ? `${gi.away} @ ${gi.home}` : ob ? ob.b.matchup : `${first.team} vs ${first.opp}`;
+    const cards = its.filter(i => i.src === 'open').map(i => openCard(i.b, gi)).join('') +
+      its.filter(i => i.src === 'prop').sort((a, b) => a.b.player.localeCompare(b.b.player)).map(i => propCard(i.b)).join('');
+    return `<div class="game"><div class="gh"><span><b>${title}</b> · ${SPORT_LABEL[sport] || sport.toUpperCase()}</span><span>${dayName(first.date)} · ${tm(start(k))}</span></div>${cards}</div>`;
+  }).join('');
+}
+function slotHTML(s, items, now, G, tag) {
+  const t = slotTime(s.key), loaded = now >= t, id = s.key + (tag || '');
+  const when = ymd(t) === ymd(now) ? 'today' : ymd(t) === addDays(ymd(now), -1) ? 'last night' : ymd(t) === addDays(ymd(now), 1) ? 'tomorrow' : dayName(ymd(t));
+  const n = items.length;
+  return `<details class="slot ${loaded ? 'loaded' : ''}" data-id="${id}" ${OPEN.has(id) ? 'open' : ''}>
+    <summary><span class="t">${hr(t.getHours())}</span><span class="s">${when} · ${s.who.join(' · ')}</span>
+      <span class="n">${loaded ? n + ' bet' + (n === 1 ? '' : 's') : 'waiting'}</span><span class="chev">›</span></summary>
+    <div class="body">${loaded ? (n ? slotBody(items, G) : '<div class="empty">No bets at this time.</div>') : `<div class="empty">Bets load at ${hr(t.getHours())}.</div>`}</div></details>`;
+}
+
+function render() {
+  const now = new Date(), D = now.getHours() < DAY_RESET_HOUR ? addDays(ymd(now), -1) : ymd(now);
+  const ups = [P && P.updated, O && O.updated].filter(Boolean).map(s => new Date(s));
+  const last = ups.length ? new Date(Math.max(...ups)) : null;
+  document.getElementById('meta').innerHTML =
+    `Updated <b>${last ? tm(last.toISOString()) : '—'}</b><br>Next bets: <b>${nextBetTime(now)}</b>` +
+    (!P || !O ? `<br><span style="color:var(--red)">${!P ? 'Prop Board' : '+edge'} didn't load</span>` : '');
+  const bets = allBets(), G = gameInfo(), bySlot = k => bets.filter(x => x.slot === k);
+  let h = `<div class="sec">${dayName(D)}</div>` + daySlots(D).map(s => slotHTML(s, bySlot(s.key), now, G)).join('');
+  const wk = weekSlots(D);
+  if (wk.length) h += `<div class="sec">This week · football</div>` + wk.map(s => slotHTML(s,
+    bySlot(s.key).filter(x => x.b.sport === s.sport && x.b.date >= D), now, G, 'w')).join('');
+  h += `<div class="sec" style="margin-top:34px">Tonight · for ${dayName(addDays(D, 1))}</div>` +
+    tonightSlots(D).map(s => slotHTML(s, bySlot(s.key).filter(x => x.b.date === addDays(D, 1)), now, G, 'n')).join('');
+  const m = document.getElementById('main');
+  m.innerHTML = h;
+  m.querySelectorAll('details.slot').forEach(d => d.addEventListener('toggle', () => d.open ? OPEN.add(d.dataset.id) : OPEN.delete(d.dataset.id)));
+}
+
+async function load() {
+  [P, O] = await Promise.all([getJ(SRC.prop), getJ(SRC.open)]);
+  if (!P && !O) { document.getElementById('main').innerHTML = '<div class="err">Couldn\'t load either board. Pull to refresh.</div>'; return; }
+  render();
+}
+load();
+setInterval(load, 5 * 60 * 1000);                     // re-check the boards every 5 minutes
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
