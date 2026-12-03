@@ -362,11 +362,12 @@ function render() {
   if (TAB === 'log') { renderLog(document.getElementById('main'), D); return; }
   if (TAB === 'model') { renderModel(document.getElementById('main'), D); return; }
   const bets = allBets(), G = gameInfo(), bySlot = k => bets.filter(x => x.slot === k);
-  let h = `<div style="height:8px"></div>` + daySlots(D).map(s => slotHTML(s, bySlot(s.key), now, G)).join('');
-  h += `<div class="sec" style="margin-top:34px">Up next</div>` +
-    // all of tomorrow's bet times: tonight's 11 PM first, then tomorrow's day times (so the next one always has a menu)
-    daySlots(addDays(D, 1)).map(s => slotHTML(s, bySlot(s.key).filter(x => x.b.date === addDays(D, 1) || slotTime(s.key).getHours() !== 23), now, G, 'n')).join('');
-  // only today's and tomorrow's bet times; last Sunday's football bets stay in the Results bet log
+  // today's and tomorrow's bet times: ones that already ran on top, everything still to come under Up next
+  const T1 = addDays(D, 1), slots = [...daySlots(D).map(s => ({s, it: bySlot(s.key), tag: ''})),
+    ...daySlots(T1).map(s => ({s, it: bySlot(s.key).filter(x => x.b.date === T1 || slotTime(s.key).getHours() !== 23), tag: 'n'}))];
+  const ran = slots.filter(o => now >= slotTime(o.s.key)), ahead = slots.filter(o => now < slotTime(o.s.key));
+  let h = `<div style="height:8px"></div>` + ran.map(o => slotHTML(o.s, o.it, now, G, o.tag)).join('');
+  if (ahead.length) h += `<div class="sec" style="margin-top:${ran.length ? 34 : 4}px">Up next</div>` + ahead.map(o => slotHTML(o.s, o.it, now, G, o.tag)).join('');
   h += clvTodayPanel();
   const m = document.getElementById('main');
   m.innerHTML = h;
