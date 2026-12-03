@@ -360,11 +360,10 @@ function render() {
   if (TAB === 'model') { renderModel(document.getElementById('main'), D); return; }
   const bets = allBets(), G = gameInfo(), bySlot = k => bets.filter(x => x.slot === k);
   let h = `<div class="sec">${dayName(D)}</div>` + daySlots(D).map(s => slotHTML(s, bySlot(s.key), now, G)).join('');
-  h += `<div class="sec" style="margin-top:34px">Tonight · for ${dayName(addDays(D, 1))}</div>` +
-    tonightSlots(D).map(s => slotHTML(s, bySlot(s.key).filter(x => x.b.date === addDays(D, 1)), now, G, 'n')).join('');
-  const wk = weekSlots(D);     // on Sundays these bet times are part of the day's list instead
-  if (wk.length) h += `<div class="sec">This week · football</div>` + wk.map(s => slotHTML(s,
-    bySlot(s.key).filter(x => x.b.sport === s.sport && x.b.date >= D), now, G, 'w')).join('');
+  h += `<div class="sec" style="margin-top:34px">Up next · ${dayName(addDays(D, 1))}</div>` +
+    // all of tomorrow's bet times: tonight's 11 PM first, then tomorrow's day times (so the next one always has a menu)
+    daySlots(addDays(D, 1)).map(s => slotHTML(s, bySlot(s.key).filter(x => x.b.date === addDays(D, 1) || slotTime(s.key).getHours() !== 23), now, G, 'n')).join('');
+  // only today's and tomorrow's bet times; last Sunday's football bets stay in the Results bet log
   h += clvTodayPanel();
   const m = document.getElementById('main');
   m.innerHTML = h;
