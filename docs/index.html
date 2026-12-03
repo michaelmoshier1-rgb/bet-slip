@@ -229,17 +229,17 @@ function daySlots(D) {
   const add = (key, who) => { if (!m.has(key)) m.set(key, new Set()); m.get(key).add(who); };
   const sunday = new Date(D + 'T12:00').getDay() === 0;
   openSports().forEach(sp => {
-    const lab = (sp.label || sp.key.toUpperCase()) + ' spreads';
+    const lab = sp.label || sp.key.toUpperCase();
     if (sp.lock === 'night') add(slotKey(addDays(D, -1), sp.lock_hour), lab);
     else if (sp.lock === 'day') add(slotKey(D, sp.lock_hour), lab);
-    else if (sunday) add(slotKey(D, sp.lock_hour), (sp.label || sp.key.toUpperCase()) + ' · week');
+    else if (sunday) add(slotKey(D, sp.lock_hour), sp.label || sp.key.toUpperCase());
   });
   return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, w]) => ({key: k, who: [...w]}));
 }
 function tonightSlots(D) {      // tonight's night-before bets (for tomorrow's games)
   const ph = propHours(), m = new Map();
   const add = (key, who) => { if (!m.has(key)) m.set(key, new Set()); m.get(key).add(who); };
-  openSports().filter(sp => sp.lock === 'night').forEach(sp => add(slotKey(D, sp.lock_hour), (sp.label || sp.key) + ' spreads'));
+  openSports().filter(sp => sp.lock === 'night').forEach(sp => add(slotKey(D, sp.lock_hour), sp.label || sp.key.toUpperCase()));
   return [...m.entries()].map(([k, w]) => ({key: k, who: [...w]}));
 }
 function weekSlots(D) {         // weekly football bets placed last Sunday (shown all week while games are ahead)
@@ -247,7 +247,7 @@ function weekSlots(D) {         // weekly football bets placed last Sunday (show
   if (js === 0) return [];
   const sun = addDays(D, -js);
   return openSports().filter(sp => sp.lock === 'sunday')
-    .map(sp => ({key: slotKey(sun, sp.lock_hour), who: [(sp.label || sp.key.toUpperCase()) + ' · week'], sport: sp.key}))
+    .map(sp => ({key: slotKey(sun, sp.lock_hour), who: [sp.label || sp.key.toUpperCase()], sport: sp.key}))
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 const slotTime = key => new Date(key + ':00');
