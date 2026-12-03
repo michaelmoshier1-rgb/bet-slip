@@ -60,7 +60,8 @@ details.slot.loaded .n{background:rgba(0,200,5,.14);color:var(--green)}
 nav{display:flex;gap:8px;max-width:900px;margin:0 auto;padding:0 12px 6px}
 nav button{flex:0 0 auto;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font:600 13px inherit;font-family:inherit;cursor:pointer}
 nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4}
-.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
+.hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
+.hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
 .hero .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 #hv{font-size:34px;font-weight:700;letter-spacing:-.8px;line-height:1.05;color:var(--text)!important}
 .roi{font-size:15px;font-weight:700}
@@ -462,6 +463,7 @@ function drawPL(all, D, T) {
   hc.className = 'chg ' + tc; hc.innerHTML = `<i>${tc === 'down' ? '▼' : '▲'}</i>${sgnP(T.u)}u (${rec(T)}) <span>Today</span>`;
   setHead(cur - base, riskTo(inR.length));
   document.querySelectorAll('.rng button').forEach(b => { b.style.background = b.dataset.r === RNG ? col : ''; });
+  const hb = document.querySelector('.hero'); if (hb) hb.className = 'hero ' + (cur - base >= -1e-9 ? 'up' : 'down');
   const W = el.clientWidth || 600, H = 230, Pd = 6;
   let lo = Math.min(base, ...pts.map(p => p.v)), hi = Math.max(base, ...pts.map(p => p.v));
   const pd = Math.max((hi - lo) * .15, .5); lo -= pd; hi += pd;
