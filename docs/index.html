@@ -469,6 +469,9 @@ function drawPL(all, D, T) {
   const pd = Math.max((hi - lo) * .15, .5); lo -= pd; hi += pd;
   const x = i => Pd + (W - 2 * Pd) * (pts.length < 2 ? 1 : i / N), y = v => Pd + (H - 2 * Pd) * (1 - (v - lo) / (hi - lo));
   let g = `<line x1="0" x2="${W}" y1="${y(base).toFixed(1)}" y2="${y(base).toFixed(1)}" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round"/>`;
+  { const fc = cur - base >= -1e-9 ? '#00c805' : '#ff5000', top = Math.min(...pts.map(p => y(p.v)));
+    g += `<defs><linearGradient id="plg" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${H}"><stop offset="0" stop-color="${fc}" stop-opacity=".32"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
+    g += `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}L${x(pts.length - 1).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z" fill="url(#plg)" stroke="none"/>`; }
   g += `<path d="${pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
   g += `<circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(cur).toFixed(1)}" r="5" fill="${col}"/>`;
   if (!inR.length) g += `<text x="${W / 2}" y="${y(base) - 12}" text-anchor="middle">No bets graded ${RNG === '1D' ? 'yet today' : 'in this range'}</text>`;
