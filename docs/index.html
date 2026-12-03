@@ -431,7 +431,7 @@ function renderResults(m, D) {
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
   h += `<div class="panel"><h3>Daily P&L</h3>` + (days.length ? days.map(d => { const s = summ(all.filter(b => b.date === d)), g = s.w + s.l + s.p;
-    return `<div class="drow"><span>${dayName(d)}<span class="rec">${rec(s)}${s.pending ? ' · ' + s.pending + ' pending' : ''}</span></span><b class="${g ? cls(s.u) : ''}">${g ? sgn(s.u) + 'u' : '<span style="color:var(--muted);font-weight:500">pending</span>'}</b></div>`; }).join('')
+    return `<div class="drow"><span>${dayName(d)}<span class="rec">${rec(s)}${s.pending ? ' · ' + s.pending + ' pending' : ''}</span></span><b class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '<span style="color:var(--muted);font-weight:500">pending</span>'}</b></div>`; }).join('')
     : '<div class="empty">No bets yet.</div>') + `</div>`;
   // bet log
   h += `<div class="sec">Bet log</div>` + days.map(d => {
