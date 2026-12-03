@@ -639,7 +639,7 @@ function drawClvTodayCombined(D) {
   if (!P_.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once today's bets have a price to compare against.</div>`; tv.textContent = ''; ts.textContent = ''; return; }
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
   const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.xp == null ? '' : `<span class="ev3"><span class="evl">EXP PROFIT</span><span style="color:${col(p.xp)}">${sgnP(p.xp, 2)}u</span></span>`}`;
-    ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed${p.xp == null ? '' : ` · ${(+p.risk.toFixed(2))}u risked`}</span>`; };
+    ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed</span>`; };
   // each board's own line too: pink = +edge, gold = props
   const own = x => { const c = (x && x.results && x.results.clv_today) || {};
     return c.date === D ? (c.points || []).map(p => ({ms: new Date(p.t).getTime(), avg: p.avg})).sort((a, b) => a.ms - b.ms) : []; };
