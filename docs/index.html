@@ -277,7 +277,7 @@ function nextBetTime(now) {
 function allBets() {
   const out = [];
   ((P && P.results && P.results.days) || []).forEach(d => (d.bets || []).forEach(b => out.push({src: 'prop', b, slot: propSlot(b), gkey: 'nba|' + b.game})));
-  ((O && O.results && O.results.log) || []).forEach(b => { const s = openSlot(b); if (s) out.push({src: 'open', b, slot: s, gkey: b.sport + '|' + b.game}); });
+  ((O && O.results && O.results.log) || []).filter(b => b.kind !== 'total').forEach(b => { const s = openSlot(b); if (s) out.push({src: 'open', b, slot: s, gkey: b.sport + '|' + b.game}); });
   return out;
 }
 function gameInfo() {
@@ -387,7 +387,7 @@ function combined() {
   const out = [];
   ((P && P.results && P.results.days) || []).forEach(d => (d.bets || []).forEach(b => out.push({...b, src: 'p', sport: 'nba',
     text: `${b.player} ${b.side === 'over' ? 'O' : 'U'} ${b.line} ${propLabel(b.market)}`, tag: b.team})));
-  ((O && O.results && O.results.log) || []).forEach(b => out.push({...b, src: 'o',
+  ((O && O.results && O.results.log) || []).filter(b => b.kind !== 'total').forEach(b => out.push({...b, src: 'o',
     text: b.kind === 'total' ? `${b.matchup} ${b.side === 'over' ? 'O' : 'U'} ${b.line}` : `${b.team} ${fmtLine(b.line)}`,
     tag: b.kind === 'total' ? 'Total' : (SPORT_LABEL[b.sport] || '') }));
   return out;
@@ -518,17 +518,17 @@ function renderModel(m, D) {
   const pts = (R.confidence || []).map(p => ({...p, t: new Date(p.t).getTime()})).filter(p => p.p != null);
   const PJ = R.projection || null;
   const pc0 = v => v == null ? '—' : Math.round(v * 100) + '%';
-  const rows = ((O && O.sports) || []).flatMap(sp => ['spread', 'total'].map(mk => ({sp, mk}))).map(({sp, mk}) => {
+  const rows = ((O && O.sports) || []).flatMap(sp => ['spread'].map(mk => ({sp, mk}))).map(({sp, mk}) => {
     const c = (sp.calib || {})[mk] || {}, wv = mk === 'spread' ? sp.w : sp.tw, ws = mk === 'spread' ? sp.w_src : sp.tw_src;
     return `<tr><td>${sp.label || sp.key.toUpperCase()} ${mk}</td><td>${c.n || 0}</td>
       <td class="${c.toward == null ? '' : c.toward >= .5 ? 'up' : 'down'}">${c.toward == null ? '—' : pc0(c.toward) + ' of ' + c.moved}</td>
       <td class="${c.slope == null ? '' : cls(c.slope)}">${c.slope == null ? '—' : pc0(Math.abs(c.slope))}</td>
       <td>${wv == null ? '—' : pc0(wv)} <span style="color:var(--muted)">${ws || ''}</span></td></tr>`; }).join('');
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
-      <div class="sub2">Chance the model's true long-term edge is real (no-vig CLV above 0), from closed bets. A game's spread and total count as one cluster. 95%+ = proven edge.</div>
+      <div class="sub2">Chance the model's true long-term edge is real (no-vig CLV above 0), from closed bets. Spread bets only. 95%+ = proven edge.</div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
-      <div class="sub2">For every locked game: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
+      <div class="sub2">For every locked game's spread: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
       <div class="scroll"><table class="cal"><tr><th>Market</th><th>Games</th><th>Toward model</th><th>Gap closed</th><th>Trust</th></tr>${rows}</table></div></div>`;
   drawConf(pts, PJ);
 }
