@@ -155,6 +155,7 @@ details.slot.loaded.none{border-color:rgba(255,80,0,.45)}details.slot.loaded.non
 details.slot.loaded.none>summary .t{text-shadow:0 0 10px rgba(255,80,0,.45)}details.slot.loaded.none .n{background:rgba(255,80,0,.14);color:var(--red)}
 details.slot.next{border-color:rgba(64,224,208,.5)}details.slot.next>summary{color:var(--aqua)}
 details.slot.next>summary .t{text-shadow:0 0 10px rgba(64,224,208,.45)}
+tr.bl.r-win td{background:rgba(0,200,5,.13)}tr.bl.r-loss td{background:rgba(255,80,0,.13)}
 </style>
 </head>
 <body>
@@ -429,13 +430,13 @@ function renderResults(m, D) {
   h += `<div class="sec">Bet log</div>` + days.map(d => {
     const bs = all.filter(b => b.date === d).sort((a, b) => (a.start_et || '').localeCompare(b.start_et || '') || a.src.localeCompare(b.src));
     const s = summ(bs), g = s.w + s.l + s.p;
-    return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgn(s.u) + 'u' : ''}${s.pending ? (g ? ' · ' : '') + s.pending + ' pending' : ''}</span></summary>
+    return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgn(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
       <div class="scroll"><table><tr><th>Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
-      ${bs.map(b => `<tr class="bl ${b.src}"><td>${tm(b.start_et)}</td>
+      ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td>${tm(b.start_et)}</td>
         <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);   // props: latest price until the real close
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td><span class="res ${b.result}">${b.result.toUpperCase()}</span></td><td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgn(b.profit) : '—'}</td></tr>`).join('')}
+        <td><span class="res ${b.result}">${b.result.toUpperCase()}</span></td><td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgnP(b.profit) : '—'}</td></tr>`).join('')}
       </table></div></details>`; }).join('');
   m.innerHTML = h;
   m.querySelectorAll('.rng button').forEach(b => b.onclick = () => { RNG = b.dataset.r; try { localStorage.setItem('bs_rng', RNG); } catch (e) {} renderResults(m, D); });
