@@ -80,6 +80,7 @@ nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .panel h3{font-size:14px;font-weight:650;margin-bottom:6px}
 .drow{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13.5px}
+.spb .spn{color:var(--muted);font-weight:600}.spb .spr{display:grid;grid-template-columns:auto 46px auto 46px auto 42px;align-items:baseline;justify-items:end;column-gap:6px;font-weight:600}.spb .spr .w{color:var(--text)}.spb .spr>b:first-child{min-width:58px;text-align:right}.spb .spr .lb{color:var(--muted);font-size:10.5px;font-weight:600;margin-left:6px}
 .drow:last-child{border-bottom:0}.drow .rec{color:var(--muted);font-size:12px;margin-left:8px}
 details.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
 details.day>summary{list-style:none;cursor:pointer;padding:13px 14px;display:flex;justify-content:space-between;font-weight:650;font-size:14px}
@@ -423,6 +424,10 @@ function renderResults(m, D) {
     ${boardTile('Today', T, '')}
 
   </div>`;
+  // results by sport
+  const pcS = v => v == null ? '<span class="nil">—</span>' : `<span class="${cls(v)}">${Math.abs(v * 100).toFixed(1)}%</span>`;
+  h += `<div class="panel spb">` + ['nba', 'ncaab', 'nfl', 'ncaaf'].map(k => { const s = summ(all.filter(b => b.sport === k)), g = s.w + s.l + s.p;
+    return `<div class="drow"><span class="spn">${SPORT_LABEL[k]}</span><span class="spr"><b class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</b><b class="w">${rec(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}<span class="lb">CLV</span>${pcS(s.clv)}</span></div>`; }).join('') + `</div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
   h += `<div class="panel"><h3>Daily P&L</h3>` + (days.length ? days.map(d => { const s = summ(all.filter(b => b.date === d)), g = s.w + s.l + s.p;
