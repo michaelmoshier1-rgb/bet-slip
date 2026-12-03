@@ -481,10 +481,15 @@ function drawPL(all, D, T) {
   const pd = Math.max((hi - lo) * .15, .5); lo -= pd; hi += pd;
   const x = i => Pd + (W - 2 * Pd) * (pts.length < 2 ? 1 : i / N), y = v => Pd + (H - 2 * Pd) * (1 - (v - lo) / (hi - lo));
   let g = `<line x1="0" x2="${W}" y1="${y(base).toFixed(1)}" y2="${y(base).toFixed(1)}" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="1.5 7" stroke-linecap="round"/>`;
-  { const fc = cur - base >= -1e-9 ? '#00c805' : '#ff5000', top = Math.min(...pts.map(p => y(p.v)));
+  const sv = (() => { const v = pts.map(p => p.v), n = v.length; if (n < 3) return v;   // display smoothing: Gaussian, ends pinned to real values
+    const SM = {'1D': [.5, 20], '1W': [.8, 16], '1M': [1.1, 12], '3M': [1.4, 10], 'YTD': [1.7, 8], 'ALL': [2, 7]}[RNG] || [.9, 14], sg = Math.max(SM[0], (n - 1) / SM[1]), r = Math.ceil(sg * 3);   // longer range = smoother
+    const sm = v.map((_, i) => { let a = 0, w = 0; for (let j = i - r; j <= i + r; j++) { const k = Math.max(0, Math.min(n - 1, j)), q = Math.exp(-((j - i) ** 2) / (2 * sg * sg)); a += v[k] * q; w += q; } return a / w; });
+    const d0 = v[0] - sm[0], d1 = v[n - 1] - sm[n - 1]; return sm.map((s, i) => s + d0 + (d1 - d0) * i / (n - 1)); })();
+  const SP = smoothPath(sv.map((v, i) => [x(i), y(v)]));
+  { const fc = cur - base >= -1e-9 ? '#00c805' : '#ff5000', top = Math.min(...sv.map(v => y(v)));
     g += `<defs><linearGradient id="plg" gradientUnits="userSpaceOnUse" x1="0" y1="${top.toFixed(1)}" x2="0" y2="${H}"><stop offset="0" stop-color="${fc}" stop-opacity=".32"/><stop offset="1" stop-color="${fc}" stop-opacity="0"/></linearGradient></defs>`;
-    g += `<path d="${smoothPath(pts.map((p, i) => [x(i), y(p.v)]))}L${x(pts.length - 1).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z" fill="url(#plg)" stroke="none"/>`; }
-  g += `<path d="${smoothPath(pts.map((p, i) => [x(i), y(p.v)]))}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    g += `<path d="${SP}L${x(pts.length - 1).toFixed(1)},${H}L${x(0).toFixed(1)},${H}Z" fill="url(#plg)" stroke="none"/>`; }
+  g += `<path d="${SP}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>`;
   g += `<circle cx="${x(pts.length - 1).toFixed(1)}" cy="${y(cur).toFixed(1)}" r="5" fill="${col}"/>`;
   if (!inR.length) g += `<text x="${W / 2}" y="${y(base) - 12}" text-anchor="middle">No bets graded ${RNG === '1D' ? 'yet today' : 'in this range'}</text>`;
   g += `<line id="xh" y1="0" y2="${H}" stroke="#777" opacity="0"/><circle id="dd" r="5" fill="${col}" stroke="#000" stroke-width="2" opacity="0"/><rect id="hit" x="0" y="0" width="${W}" height="${H}" fill="transparent"/>`;
@@ -492,7 +497,7 @@ function drawPL(all, D, T) {
   const svg = el.querySelector('svg'), xh = svg.querySelector('#xh'), dd = svg.querySelector('#dd');
   const mv = e => { if (!inR.length) return; const r = svg.getBoundingClientRect(), px = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * W / r.width;
     const k = Math.max(0, Math.min(N, Math.round((px - Pd) / (W - 2 * Pd) * N))), p = pts[k];
-    xh.setAttribute('x1', x(k)); xh.setAttribute('x2', x(k)); xh.setAttribute('opacity', 1); dd.setAttribute('cx', x(k)); dd.setAttribute('cy', y(p.v)); dd.setAttribute('opacity', 1);
+    xh.setAttribute('x1', x(k)); xh.setAttribute('x2', x(k)); xh.setAttribute('opacity', 1); dd.setAttribute('cx', x(k)); dd.setAttribute('cy', y(sv[k])); dd.setAttribute('opacity', 1);
     setHead(p.v - base, riskTo(k)); };
   const out = () => { xh.setAttribute('opacity', 0); dd.setAttribute('opacity', 0); setHead(cur - base, riskTo(inR.length)); };
   const hit = svg.querySelector('#hit');
