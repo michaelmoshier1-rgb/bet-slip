@@ -426,7 +426,7 @@ function renderResults(m, D) {
   </div>`;
   // results by sport
   const pcS = v => v == null ? '<span class="nil">—</span>' : `<span class="${cls(v)}">${Math.abs(v * 100).toFixed(1)}%</span>`;
-  h += `<div class="panel spb">` + ['nba', 'ncaab', 'nfl', 'ncaaf'].map(k => { const s = summ(all.filter(b => b.sport === k)), g = s.w + s.l + s.p;
+  h += `<div class="panel spb">` + ['nba', 'ncaab', 'nfl', 'ncaaf'].map((k, i) => ({k, i, s: summ(all.filter(b => b.sport === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) => { const g = s.w + s.l + s.p;   // most units on top
     return `<div class="drow"><span class="spn">${SPORT_LABEL[k]}</span><span class="spr"><b class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</b><b class="w">${rec(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}<span class="lb">CLV</span>${pcS(s.clv)}</span></div>`; }).join('') + `</div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
