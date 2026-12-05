@@ -168,9 +168,10 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt td.bet{white-space:nowrap}.blt tr.bl td{height:34px;vertical-align:middle}.blt .tm2{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px}
 .blt .tv{display:block;font-size:10px;color:var(--aqua);margin-top:1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .blt tr.bl td:last-child{position:relative}
-.blt tr.bl td:last-child::before{content:'';position:absolute;inset:0;border-radius:5px 0 0 5px;background:rgba(255,214,10,.07)}
+.blt tr.bl td:last-child::before{content:'';position:absolute;top:0;bottom:0;right:0;left:6px;border-radius:5px 0 0 5px;background:rgba(255,214,10,.07)}
 .blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
 .blt tr.bl td:last-child>span.u{position:relative}
+.blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
 </style>
 </head>
 <body>
