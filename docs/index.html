@@ -621,9 +621,8 @@ function renderModel(m, D) {
       <div id="cfn" style="font-size:12px;font-weight:600;color:var(--muted);margin:-4px 0 16px"></div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
-      <div class="sub2">For every locked game's spread: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
       <table class="cal cal2"><tr><th>Sport</th><th>Games</th><th>Toward</th><th>Gap</th><th>Trust</th></tr>${rows}</table>
-      <div class="sub2" style="margin-top:8px">Toward = share of line moves that went toward the model · Gap = share of the opener-to-model gap the market closed · Trust = weight the model gets vs the market (* = starting default until enough games).</div></div>`;
+      <div class="sub2" style="margin-top:8px">How often and how far closing lines moved toward the model.</div></div>`;
   drawConf(pts, PJ);
 }
 function drawConf(P, PJ) {
