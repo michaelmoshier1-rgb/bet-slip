@@ -57,9 +57,9 @@ details.slot.loaded .n{background:rgba(255,214,10,.14);color:var(--gold)}
 .err{color:var(--red);font-size:12.5px;padding:10px 4px}
 @media (max-width:520px){.card{flex-direction:column;align-items:stretch}.opts{justify-content:stretch}.opt{flex:1}}
 
-nav{display:flex;gap:8px;max-width:900px;margin:0 auto;padding:0 12px 6px}
-nav button{flex:0 0 auto;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font:600 13px inherit;font-family:inherit;cursor:pointer}
-nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4}
+nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:0 auto;padding:0 12px 6px}
+nav button{flex:0 0 auto;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:padding .15s,font-size .15s}
+nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;padding:9px 18px;font-size:14.5px;font-weight:700}
 .hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
 .hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
 .hero .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
