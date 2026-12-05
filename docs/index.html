@@ -57,9 +57,9 @@ details.slot.loaded .n{background:rgba(255,214,10,.14);color:var(--gold)}
 .err{color:var(--red);font-size:12.5px;padding:10px 4px}
 @media (max-width:520px){.card{flex-direction:column;align-items:stretch}.opts{justify-content:stretch}.opt{flex:1}}
 
-nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:0 auto;padding:0 12px 6px}
+nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
 nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:padding .15s,font-size .15s}
-nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;padding:8px 10px;font-size:13.75px;font-weight:700}
+nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4}
 .hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
 .hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
 .hero .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -174,7 +174,8 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 html{background:#000}
-body{background:linear-gradient(to bottom,rgba(0,160,25,.36) 0,rgba(0,150,22,.26) 45px,rgba(0,130,18,.14) 90px,rgba(0,110,15,.05) 115px,rgba(0,0,0,0) 132px) no-repeat,#000;background-size:100% 132px,auto}
+body{background:linear-gradient(to bottom,rgba(0,160,25,.36) 0,rgba(0,150,22,.26) 50px,rgba(0,130,18,.14) 100px,rgba(0,110,15,.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto}
+details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red)}details.day.dpend{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -461,7 +462,8 @@ function renderLog(m, D) {
   h += days.map(d => {
     const bs = all.filter(b => b.date === d).sort((a, b) => (a.start_et || '').localeCompare(b.start_et || '') || a.src.localeCompare(b.src));
     const s = summ(bs), g = s.w + s.l + s.p;
-    return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
+    const dc = !g ? 'dpend' : s.u > 0.0001 ? 'dup' : s.u < -0.0001 ? 'ddn' : '';
+    return `<details class="day ${dc}" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
       <table class="blt"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${b.tv && b.tv.length ? b.tv[0] : '&nbsp;'}</span></td>
         <td class="bet l">${b.text}<span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
