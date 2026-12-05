@@ -384,7 +384,7 @@ function render() {
   // today's and tomorrow's bet times: ones that already ran on top, everything still to come under Up next
   const T1 = addDays(D, 1), slots = [...daySlots(D).map(s => ({s, it: bySlot(s.key), tag: ''})),
     ...daySlots(T1).map(s => ({s, it: bySlot(s.key).filter(x => x.b.date === T1 || slotTime(s.key).getHours() !== 23), tag: 'n'}))];
-  const ran = slots.filter(o => now >= slotTime(o.s.key)), ahead = slots.filter(o => now < slotTime(o.s.key));
+  const ran = slots.filter(o => now >= slotTime(o.s.key)), ahead = slots.filter(o => now < slotTime(o.s.key)).sort((a, b) => slotTime(a.s.key) - slotTime(b.s.key)).slice(0, 1);   // only the very next one
   let h = `<div style="height:8px"></div>` + ran.map(o => slotHTML(o.s, o.it, now, G, o.tag)).join('');
   if (ahead.length) h += `<div class="sec" style="margin-top:${ran.length ? 34 : 4}px">Up next</div>` + ahead.map(o => slotHTML(o.s, o.it, now, G, o.tag)).join('');
   h += clvTodayPanel();
