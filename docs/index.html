@@ -697,7 +697,7 @@ function combinedClvToday(D) {
 function clvTodayPanel() {
   return `<div class="panel" id="p3" style="margin-top:28px">
     <h3 style="display:flex;justify-content:space-between;align-items:flex-start">Today's CLV <span id="ctv" class="ctv3"></span></h3>
-    <div class="sub3" id="cts"></div><div id="c3"></div></div>`;
+    <div class="sub3" id="cts" style="display:none"></div><div id="c3"></div></div>`;
 }
 function drawClvTodayCombined(D) {
   const el = document.getElementById('c3'); if (!el) return;
