@@ -478,7 +478,18 @@ function smoothVals(v, sg) {   // light Gaussian smoothing for display; first an
   const d0 = v[0] - sm[0], d1 = v[n - 1] - sm[n - 1];
   return sm.map((s, i) => s + d0 + (d1 - d0) * i / (n - 1));
 }
-const smoothLine = (pts, x, y) => { const sv = smoothVals(pts.map(p => p.avg * 100), Math.max(2.5, pts.length / 6)); return smoothPath(pts.map((p, i) => [x(p.ms), y(sv[i])])); };
+const smoothLine = (pts, x, y) => {   // resample onto an even time grid, then smooth: no hitches at the data points
+  if (pts.length < 3) return smoothPath(pts.map(p => [x(p.ms), y(p.avg * 100)]));
+  const N = 160, t0 = pts[0].ms, t1 = pts[pts.length - 1].ms, grid = [];
+  for (let i = 0, j = 0; i < N; i++) {
+    const t = t0 + (t1 - t0) * i / (N - 1);
+    while (j < pts.length - 2 && pts[j + 1].ms < t) j++;
+    const a = pts[j], b = pts[j + 1], f = b.ms > a.ms ? Math.min(1, Math.max(0, (t - a.ms) / (b.ms - a.ms))) : 0;
+    grid.push([t, (a.avg + (b.avg - a.avg) * f) * 100]);
+  }
+  const sv = smoothVals(grid.map(g => g[1]), N / 20 / 2);   // about the same smoothing as the 1D Results chart
+  return grid.map((g, i) => `${i ? 'L' : 'M'}${x(g[0]).toFixed(1)},${y(sv[i]).toFixed(1)}`).join('');
+};
 
 function drawPL(all, D, T) {
   const el = document.getElementById('c1'), hv = document.getElementById('hv'), hc = document.getElementById('hc'), hr_ = document.getElementById('hr');
