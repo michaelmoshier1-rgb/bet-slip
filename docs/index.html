@@ -174,7 +174,8 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 html{background:#000}
-body{background:linear-gradient(to bottom,rgba(0,160,25,.36) 0,rgba(0,150,22,.26) 50px,rgba(0,130,18,.14) 100px,rgba(0,110,15,.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto}
+body{--gl:0,160,25;background:linear-gradient(to bottom,rgba(var(--gl),.36) 0,rgba(var(--gl),.26) 50px,rgba(var(--gl),.14) 100px,rgba(var(--gl),.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto}
+body[data-glow=down]{--gl:220,50,0}body[data-glow=gold]{--gl:210,170,0}
 details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red)}details.day.dpend{border-color:var(--gold)}
 </style>
 </head>
@@ -366,6 +367,8 @@ function slotHTML(s, items, now, G, tag) {
 
 function render() {
   const now = new Date(), D = now.getHours() < DAY_RESET_HOUR ? addDays(ymd(now), -1) : ymd(now);
+  { const ts = summ(combined().filter(b => b.date === D)), tg = ts.w + ts.l + ts.p;   // page glow follows today's units
+    document.body.dataset.glow = !tg ? 'gold' : ts.u > 0.0001 ? 'up' : ts.u < -0.0001 ? 'down' : 'gold'; }
   const ups = [P && P.updated, O && O.updated].filter(Boolean).map(s => new Date(s));
   const last = ups.length ? new Date(Math.max(...ups)) : null;
   document.getElementById('meta').innerHTML =
