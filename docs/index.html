@@ -422,7 +422,7 @@ function renderLog(m, D) {
   h += days.map(d => {
     const bs = all.filter(b => b.date === d).sort((a, b) => (a.start_et || '').localeCompare(b.start_et || '') || a.src.localeCompare(b.src));
     const s = summ(bs), g = s.w + s.l + s.p;
-    return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgn(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
+    return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
       <div class="scroll"><table><tr><th>Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Result</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td>${tm(b.start_et)}</td>
         <td class="bet">${b.text}<span class="tm">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
