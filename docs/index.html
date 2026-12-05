@@ -618,7 +618,7 @@ function renderModel(m, D) {
       <td class="${c.slope == null ? '' : cls(c.slope)}">${c.slope == null ? '—' : pc0(Math.abs(c.slope))}</td>
       <td>${wv == null ? '—' : pc0(wv)}${ws && /cal|meas/i.test(ws) ? '' : '<span style="color:var(--muted)">*</span>'}</td></tr>`; }).join('');
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
-      
+      <div id="cfn" style="font-size:12px;font-weight:600;color:var(--muted);margin:-4px 0 16px"></div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
       <div class="sub2">For every locked game's spread: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
@@ -631,7 +631,7 @@ function drawConf(P, PJ) {
   if (!P.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once bets from ${MIN_CONF_GAMES}+ games have closed.</div>`; return; }
   const tone = p => p >= 0.95 ? 'var(--gold)' : p >= 0.5 ? 'var(--green)' : 'var(--red)';
   const last = P[P.length - 1], now = Date.now();
-  const setV = p => { tv.innerHTML = `<span style="color:${tone(p.p)}">${Math.round(p.p * 100)}%</span><span class="ev2">${p.n} bets · ${p.games} games · CLV ${cv(p.m * 100, 2, '%')}</span>`; };
+  const setV = p => { const cn = document.getElementById('cfn'); if (cn) cn.textContent = `${p.n} bets`; tv.innerHTML = `<span style="color:${tone(p.p)}">${Math.round(p.p * 100)}%</span><span class="ev2">CLV ${cv(p.m * 100, 2, '%')}</span>`; };
   const W = el.clientWidth || 600, H = 180, L = 40, R = PJ ? 46 : 10, T = 12, B = 22;
   const t0 = P[0].t, t1 = PJ ? now + PJ.days * 864e5 : Math.max(last.t, t0 + 864e5);
   const x = t => L + (W - L - R) * (t - t0) / Math.max(t1 - t0, 1), y = v => T + (H - T - B) * (1 - v);
@@ -648,7 +648,7 @@ function drawConf(P, PJ) {
     g += `<line x1="${xd(0)}" x2="${xd(0)}" y1="${T}" y2="${H - B}" stroke="#555" stroke-dasharray="2 3"/><text x="${xd(0) + 4}" y="${T + 9}">now</text>`;
     const end = exp(PJ.days);
     const su = (x, d) => `<span class="${cls(x)}">${sgnP(x, d)}u</span>`;
-    document.getElementById('cfp').innerHTML = `<span style="color:#60a5fa">Blue</span> = next ${PJ.days} days: <b>${su(end, 1)}</b> · range ${su(end - 1.28 * sd(PJ.days), 0)} to ${su(end + 1.28 * sd(PJ.days), 0)}`;
+    document.getElementById('cfp').innerHTML = `<span style="color:#60a5fa">Blue</span> next ${PJ.days} days<br><b>${su(end, 1)}</b> · range ${su(end - 1.28 * sd(PJ.days), 0)} to ${su(end + 1.28 * sd(PJ.days), 0)}`;
   }
   if (P.length > 1) g += `<path d="${smoothTV(P.map(p => [p.t, p.p]), x, y)}" fill="none" stroke="${tone(last.p)}" stroke-width="2.2" stroke-linejoin="round"/>`;
   g += `<circle cx="${x(last.t).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4.5" fill="${tone(last.p)}"/>`;
