@@ -159,7 +159,7 @@ details.slot.next{border-color:rgba(64,224,208,.5)}details.slot.next>summary{col
 details.slot.next>summary .t{text-shadow:0 0 10px rgba(64,224,208,.45)}
 tr.bl.r-win td{background:rgba(0,200,5,.13)}tr.bl.r-loss td{background:rgba(255,80,0,.13)}
 tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
-.cal th,.cal td{text-align:right}.cal th:first-child,.cal td:first-child{text-align:left}
+.cal th,.cal td{text-align:right}.cal2{width:100%;table-layout:fixed;font-size:13px}.cal2 th,.cal2 td{white-space:nowrap;padding-left:4px;padding-right:4px}.cal2 th:first-child,.cal2 td:first-child{width:24%}.cal th:first-child,.cal td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -576,16 +576,17 @@ function renderModel(m, D) {
   const pc0 = v => v == null ? '—' : Math.round(v * 100) + '%';
   const rows = ((O && O.sports) || []).flatMap(sp => ['spread'].map(mk => ({sp, mk}))).map(({sp, mk}) => {
     const c = (sp.calib || {})[mk] || {}, wv = mk === 'spread' ? sp.w : sp.tw, ws = mk === 'spread' ? sp.w_src : sp.tw_src;
-    return `<tr><td>${sp.label || sp.key.toUpperCase()} ${mk}</td><td>${c.n || 0}</td>
-      <td class="${c.toward == null ? '' : c.toward >= .5 ? 'up' : 'down'}">${c.toward == null ? '—' : pc0(c.toward) + ' of ' + c.moved}</td>
+    return `<tr><td>${sp.label || sp.key.toUpperCase()}</td><td>${c.n || 0}</td>
+      <td class="${c.toward == null ? '' : c.toward >= .5 ? 'up' : 'down'}">${c.toward == null ? '—' : pc0(c.toward)}</td>
       <td class="${c.slope == null ? '' : cls(c.slope)}">${c.slope == null ? '—' : pc0(Math.abs(c.slope))}</td>
-      <td>${wv == null ? '—' : pc0(wv)} <span style="color:var(--muted)">${ws || ''}</span></td></tr>`; }).join('');
+      <td>${wv == null ? '—' : pc0(wv)}${ws && /cal|meas/i.test(ws) ? '' : '<span style="color:var(--muted)">*</span>'}</td></tr>`; }).join('');
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
       <div class="sub2">Chance the model's true long-term edge is real (no-vig CLV above 0), from closed bets. Spread bets only. 95%+ = proven edge.</div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
       <div class="sub2">For every locked game's spread: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
-      <div class="scroll"><table class="cal"><tr><th>Market</th><th>Games</th><th>Toward model</th><th>Gap closed</th><th>Trust</th></tr>${rows}</table></div></div>`;
+      <table class="cal cal2"><tr><th>Sport</th><th>Games</th><th>Toward</th><th>Gap</th><th>Trust</th></tr>${rows}</table>
+      <div class="sub2" style="margin-top:8px">Toward = share of line moves that went toward the model · Gap = share of the opener-to-model gap the market closed · Trust = weight the model gets vs the market (* = starting default until enough games).</div></div>`;
   drawConf(pts, PJ);
 }
 function drawConf(P, PJ) {
