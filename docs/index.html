@@ -160,13 +160,17 @@ details.slot.next>summary .t{text-shadow:0 0 10px rgba(64,224,208,.45)}
 tr.bl.r-win td{background:rgba(0,200,5,.13)}tr.bl.r-loss td{background:rgba(255,80,0,.13)}
 tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .cal th,.cal td{text-align:right}.cal2{width:100%;table-layout:fixed;font-size:13px}.cal2 th,.cal2 td{white-space:nowrap;padding-left:4px;padding-right:4px}.cal2 th:first-child,.cal2 td:first-child{width:24%}.cal th:first-child,.cal td:first-child{text-align:left}
-.blt{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px}
+.blt{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px}
 .blt th,.blt td{padding:8px 3px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blt th.l,.blt td.l{text-align:left}
 .blt th:first-child,.blt td:first-child{padding-left:14px}.blt th:last-child,.blt td:last-child{padding-right:14px}
 .blt th:nth-child(1){width:21%}.blt th:nth-child(2){width:27%}.blt th:nth-child(3){width:13%}.blt th:nth-child(4){width:12%}.blt th:nth-child(5){width:12%}.blt th:nth-child(6){width:15%}
-.blt td.bet{white-space:normal}.blt .tm2{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px}
-.blt td.l:first-child{white-space:normal}.blt .tv{display:block;font-size:10px;color:var(--aqua);margin-top:1px;line-height:1.25}
+.blt td.bet{white-space:nowrap}.blt tr.bl td{height:34px;vertical-align:middle}.blt .tm2{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px}
+.blt .tv{display:block;font-size:10px;color:var(--aqua);margin-top:1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.blt tr.bl td:last-child{position:relative}
+.blt tr.bl td:last-child::before{content:'';position:absolute;inset:0;border-radius:5px 0 0 5px;background:rgba(255,214,10,.07)}
+.blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
+.blt tr.bl td:last-child>span.u{position:relative}
 </style>
 </head>
 <body>
@@ -431,11 +435,11 @@ function renderLog(m, D) {
     const s = summ(bs), g = s.w + s.l + s.p;
     return `<details class="day" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
       <table class="blt"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Edge</th><th>CLV</th><th>Units</th></tr>
-      ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}${b.tv && b.tv.length ? `<span class="tv">${b.tv.slice(0, 2).join(' · ')}</span>` : ''}</td>
+      ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${b.tv && b.tv.length ? b.tv[0] : '&nbsp;'}</span></td>
         <td class="bet l">${b.text}<span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td class="${GRADED(b.result) ? cls(b.profit) : ''}">${GRADED(b.result) ? sgnP(b.profit) : b.result === 'pending' ? '<span style="color:var(--muted)">—</span>' : '—'}</td></tr>`).join('')}
+        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted)'}">${GRADED(b.result) ? sgnP(b.profit) : '—'}</span></td></tr>`).join('')}
       </table></details>`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
