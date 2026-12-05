@@ -618,7 +618,7 @@ function renderModel(m, D) {
       <td class="${c.slope == null ? '' : cls(c.slope)}">${c.slope == null ? '—' : pc0(Math.abs(c.slope))}</td>
       <td>${wv == null ? '—' : pc0(wv)}${ws && /cal|meas/i.test(ws) ? '' : '<span style="color:var(--muted)">*</span>'}</td></tr>`; }).join('');
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
-      <div class="sub2">Chance the model's true long-term edge is real (no-vig CLV above 0), from closed bets. Spread bets only. 95%+ = proven edge.</div>
+      
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
       <div class="sub2">For every locked game's spread: how far the line moved from our opener toward the model by the close. A real edge shows up here before it shows up in W-L. Once a sport has ${(O && O.calib_min) || 150} closed games, the measured number replaces the default trust weight.</div>
@@ -647,7 +647,8 @@ function drawConf(P, PJ) {
     g += `<path d="${st.map((d, i) => `${i ? 'L' : 'M'}${xd(d).toFixed(1)},${yu(exp(d)).toFixed(1)}`).join('')}" fill="none" stroke="#60a5fa" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/>`;
     g += `<line x1="${xd(0)}" x2="${xd(0)}" y1="${T}" y2="${H - B}" stroke="#555" stroke-dasharray="2 3"/><text x="${xd(0) + 4}" y="${T + 9}">now</text>`;
     const end = exp(PJ.days);
-    document.getElementById('cfp').innerHTML = `<span style="color:#60a5fa">Dotted blue</span> = projected units over the next ${PJ.days} days: ${PJ.bets_per_day} bets/day × expected ROI ${cv(PJ.roi * 100, 2, '%')} → <b>${cv(end, 1, 'u')}</b>. Shaded = 80% range (${cv(end - 1.28 * sd(PJ.days), 0, 'u')} to ${cv(end + 1.28 * sd(PJ.days), 0, 'u')}).`;
+    const su = (x, d) => `<span class="${cls(x)}">${sgnP(x, d)}u</span>`;
+    document.getElementById('cfp').innerHTML = `<span style="color:#60a5fa">Blue</span> = next ${PJ.days} days: <b>${su(end, 1)}</b> · range ${su(end - 1.28 * sd(PJ.days), 0)} to ${su(end + 1.28 * sd(PJ.days), 0)}`;
   }
   if (P.length > 1) g += `<path d="${smoothTV(P.map(p => [p.t, p.p]), x, y)}" fill="none" stroke="${tone(last.p)}" stroke-width="2.2" stroke-linejoin="round"/>`;
   g += `<circle cx="${x(last.t).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4.5" fill="${tone(last.p)}"/>`;
