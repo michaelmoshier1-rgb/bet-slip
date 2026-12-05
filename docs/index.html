@@ -170,7 +170,7 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt tr.bl td:last-child{position:relative}
 .blt tr.bl td:last-child::before{content:'';position:absolute;top:0;bottom:0;right:0;left:6px;border-radius:5px 0 0 5px;background:rgba(255,214,10,.07)}
 .blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
-.blt tr.bl td:last-child>span.u{position:relative}
+.blt tr.bl td:last-child>span.u{position:relative;font-weight:700}
 .blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
 </style>
 </head>
@@ -440,7 +440,7 @@ function renderLog(m, D) {
         <td class="bet l">${b.text}<span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td><td class="edg">${(b.edge * 100).toFixed(1)}%</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted)'}">${GRADED(b.result) ? sgnP(b.profit) : '—'}</span></td></tr>`).join('')}
+        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : '—'}</span></td></tr>`).join('')}
       </table></details>`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
