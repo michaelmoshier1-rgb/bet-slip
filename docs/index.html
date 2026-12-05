@@ -618,7 +618,10 @@ function renderModel(m, D) {
   const pts = (R.confidence || []).map(p => ({...p, t: new Date(p.t).getTime()})).filter(p => p.p != null);
   const PJ = R.projection || null;
   const pc0 = v => v == null ? '—' : Math.round(v * 100) + '%';
-  const rows = ((O && O.sports) || []).flatMap(sp => ['spread'].map(mk => ({sp, mk}))).map(({sp, mk}) => {
+  // best first: line-move evidence shrunk toward zero for small samples, so 1 lucky game can't top 150 good ones
+  const agreeScore = sp => { const c = (sp.calib || {}).spread || {}, n = c.n || 0, k = n / (n + 30);
+    return (c.toward == null ? 0 : (c.toward - .5) * k) + .25 * (c.slope == null ? 0 : Math.max(-1, Math.min(1, c.slope)) * k); };
+  const rows = ((O && O.sports) || []).slice().sort((a, b) => agreeScore(b) - agreeScore(a)).flatMap(sp => ['spread'].map(mk => ({sp, mk}))).map(({sp, mk}) => {
     const c = (sp.calib || {})[mk] || {}, wv = mk === 'spread' ? sp.w : sp.tw, ws = mk === 'spread' ? sp.w_src : sp.tw_src;
     return `<tr><td>${sp.label || sp.key.toUpperCase()}</td><td>${c.n || 0}</td>
       <td class="${c.toward == null ? '' : c.toward >= .5 ? 'up' : 'down'}">${c.toward == null ? '—' : pc0(c.toward)}</td>
@@ -629,21 +632,23 @@ function renderModel(m, D) {
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
     <div class="panel"><h3>Market agreement</h3>
       <table class="cal cal2"><tr><th>Sport</th><th>Games</th><th>Toward</th><th>Gap</th><th>Trust</th></tr>${rows}</table>
-      <div class="sub2" style="margin-top:8px">How often and how far closing lines moved toward the model.</div></div>`;
+      </div>`;
   drawConf(pts, PJ);
 }
 function drawConf(P, PJ) {
   const el = document.getElementById('c4'), tv = document.getElementById('cfv');
   if (!P.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once bets from ${MIN_CONF_GAMES}+ games have closed.</div>`; return; }
-  const tone = p => p >= 0.95 ? 'var(--green)' : 'var(--red)';
-  const last = P[P.length - 1], now = Date.now();
-  const setV = p => { const cn = document.getElementById('cfn'); if (cn) cn.textContent = `${p.n} bets`; tv.innerHTML = `<span style="color:${tone(p.p)}">${Math.round(p.p * 100)}%</span><span class="ev2">CLV ${cv(p.m * 100, 2, '%')}</span>`; };
+  const last = P[P.length - 1], now = Date.now(), prev = P.length > 1 ? P[P.length - 2] : null;
+  const PINK = '#ff2d9b', proven = last.p >= 0.95, upT = !prev || last.p >= prev.p;   // trend since the last data point
+  const tone = () => proven ? PINK : upT ? 'var(--green)' : 'var(--red)';
+  const arrow = proven ? '' : `<span style="font-size:13px;margin-left:3px">${upT ? '▲' : '▼'}</span>`;
+  const setV = p => { const cn = document.getElementById('cfn'); if (cn) cn.textContent = `${p.n} bets`; tv.innerHTML = `<span style="color:${tone()}">${Math.round(p.p * 100)}%${arrow}</span><span class="ev2">CLV ${cv(p.m * 100, 2, '%')}</span>`; };
   const W = el.clientWidth || 600, H = 180, L = 40, R = PJ ? 46 : 10, T = 12, B = 22;
   const t0 = P[0].t, t1 = PJ ? now + PJ.days * 864e5 : Math.max(last.t, t0 + 864e5);
   const x = t => L + (W - L - R) * (t - t0) / Math.max(t1 - t0, 1), y = v => T + (H - T - B) * (1 - v);
   let g = [0, .25, .75, 1].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a2a"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end">${v * 100}%</text>`).join('');
   g += `<line x1="${L}" x2="${W - R}" y1="${y(.5)}" y2="${y(.5)}" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="1.5 6" stroke-linecap="round"/><text x="${L - 6}" y="${y(.5) + 3.5}" text-anchor="end">50%</text>`;
-  g += `<line x1="${L}" x2="${W - R}" y1="${y(.95)}" y2="${y(.95)}" stroke="var(--green)" stroke-opacity=".6" stroke-dasharray="4 4"/><text x="${W - R}" y="${y(.95) - 4}" text-anchor="end" style="fill:var(--green)">proven 95%</text>`;
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(.95)}" y2="${y(.95)}" stroke="${PINK}" stroke-opacity=".7" stroke-dasharray="4 4"/><text x="${W - R}" y="${y(.95) - 4}" text-anchor="end" style="fill:${PINK}">proven 95%</text>`;
   if (PJ) {
     const nAt = d => PJ.bets_per_day * d, exp = d => PJ.roi * nAt(d), sd = d => Math.sqrt((PJ.roi_se * nAt(d)) ** 2 + nAt(d)), st = [...Array(PJ.days + 1).keys()];
     const M = Math.max(1, ...st.map(d => Math.abs(exp(d)) + 1.28 * sd(d))) * 1.1, yu = v => T + (H - T - B) * (1 - (v + M) / (2 * M)), xd = d => x(now + d * 864e5);
@@ -656,8 +661,8 @@ function drawConf(P, PJ) {
     const su = (x, d) => `<span class="${cls(x)}">${sgnP(x, d)}u</span>`;
     document.getElementById('cfp').innerHTML = `<span style="color:#60a5fa">Next ${PJ.days} days</span><br><b>${su(end, 1)}</b> · range ${su(end - 1.28 * sd(PJ.days), 0)} to ${su(end + 1.28 * sd(PJ.days), 0)}`;
   }
-  if (P.length > 1) g += `<defs><linearGradient id="cfg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(1)}" y2="${y(0)}"><stop offset="${((y(.95) - y(1)) / (y(0) - y(1))).toFixed(4)}" stop-color="var(--green)"/><stop offset="${((y(.95) - y(1)) / (y(0) - y(1))).toFixed(4)}" stop-color="var(--red)"/></linearGradient></defs><path d="${smoothTV(P.map(p => [p.t, p.p]), x, y)}" fill="none" stroke="url(#cfg)" stroke-width="2.2" stroke-linejoin="round"/>`;   // red below proven 95%, green at/above
-  g += `<circle cx="${x(last.t).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4.5" fill="${tone(last.p)}"/>`;
+  if (P.length > 1) g += `<path d="${smoothTV(P.map(p => [p.t, p.p]), x, y)}" fill="none" stroke="${tone()}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  g += `<circle cx="${x(last.t).toFixed(1)}" cy="${y(last.p).toFixed(1)}" r="4.5" fill="${tone()}"/>`;
   const dl = ms => new Date(ms).toLocaleDateString([], {month: 'short', day: 'numeric'});
   g += `<text x="${L}" y="${H - 6}">${dl(t0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${dl(t1)}</text>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Model confidence over time">${g}</svg>`;
