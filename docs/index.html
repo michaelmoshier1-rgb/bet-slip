@@ -172,6 +172,7 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
 .blt tr.bl td:last-child>span.u{position:relative;font-weight:700}
 .blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
+.stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 </style>
 </head>
 <body>
@@ -419,9 +420,33 @@ const rec = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
 function kpi(k, v, sub, c = '', x = '') { return `<div class="kpi ${x}"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${sub || ''}</div></div>`; }
 
 // Props / Spreads boxes: units, then record, ROI, CLV and pending on their own lines (color shows the sign)
-function boardTile(k, S, x) {
+function dayStreak(all) {   // consecutive finished days all up (>0) or all down (<0); unfinished days skipped
+  const days = [...new Set(all.map(b => b.date))].sort().reverse();
+  let n = 0, dir = 0;
+  for (const d of days) {
+    const bs = all.filter(b => b.date === d);
+    if (bs.some(b => b.result === 'pending')) continue;
+    const g = bs.filter(b => GRADED(b.result));
+    if (!g.length) continue;
+    const u = g.reduce((a, b) => a + (b.profit || 0), 0), sg = u > 0.0001 ? 1 : u < -0.0001 ? -1 : 0;
+    if (!sg) break;
+    if (!dir) dir = sg;
+    if (sg !== dir) break;
+    n++;
+  }
+  return n >= 2 ? {n, dir} : null;
+}
+function streakBadge(st) {
+  if (!st) return '';
+  const hot = st.dir > 0, c = hot ? '#ff9f0a' : '#64d2ff';
+  const ico = hot
+    ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="${c}"><path d="M12 2c.6 3.2-1 5.2-2.6 7C7.8 10.8 6 12.7 6 15.5 6 19.1 8.7 22 12 22s6-2.9 6-6.5c0-2.4-1.1-4.2-2.3-5.6-.2 1.5-.9 2.6-2 3.2.4-3.6-.6-7.6-1.7-11.1zm0 18c-1.7 0-3-1.4-3-3.1 0-1.4.9-2.3 1.8-3.2.5-.5 1-1 1.3-1.7.8 1.1 2.9 2.6 2.9 4.9 0 1.7-1.3 3.1-3 3.1z"/></svg>`
+    : `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5M4.3 10.3l3.7.7-1.2 3.6M19.7 13.7l-3.7-.7 1.2-3.6M4.3 13.7L8 13l-1.2-3.6M19.7 10.3L16 11l1.2 3.6"/></svg>`;
+  return `<div class="stk" style="color:${c}">${ico}<span>${st.n}</span></div>`;
+}
+function boardTile(k, S, x, st) {
   const pc = v => v == null ? '<span class="nil">—</span>' : `<span class="${cls(v)}">${Math.abs(v * 100).toFixed(1)}%</span>`;
-  return `<div class="kpi bt ${x}"><div class="k">${k}</div><div class="v ${cls(S.u)}">${sgnP(S.u)}u</div>
+  return `<div class="kpi bt ${x}" style="position:relative">${streakBadge(st)}<div class="k">${k}</div><div class="v ${cls(S.u)}">${sgnP(S.u)}u</div>
     <div class="rec2">${rec(S)}</div>
     <div class="ln"><span class="lb">ROI</span>${pc(S.roi)}</div>
     <div class="ln"><span class="lb">CLV</span>${pc(S.clv)}</div>
@@ -453,7 +478,7 @@ function renderResults(m, D) {
     <div class="chg" id="hc"></div><div id="c1"></div>
     <div class="rng">${RANGES.map(r => `<button data-r="${r[0]}" class="${r[0] === RNG ? 'on' : ''}">${r[0]}</button>`).join('')}</div></div>
   <div class="kpis">
-    ${boardTile('All time', S, '')}
+    ${boardTile('All time', S, '', dayStreak(all))}
     ${boardTile('Today', T, '')}
 
   </div>`;
