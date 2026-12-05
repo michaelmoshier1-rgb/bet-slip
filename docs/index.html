@@ -616,7 +616,7 @@ function renderModel(m, D) {
     return `<tr><td>${sp.label || sp.key.toUpperCase()}</td><td>${c.n || 0}</td>
       <td class="${c.toward == null ? '' : c.toward >= .5 ? 'up' : 'down'}">${c.toward == null ? '—' : pc0(c.toward)}</td>
       <td class="${c.slope == null ? '' : cls(c.slope)}">${c.slope == null ? '—' : pc0(Math.abs(c.slope))}</td>
-      ${ws && /cal|meas/i.test(ws) ? `<td>${wv == null ? '—' : pc0(wv)}<span style="color:var(--green);font-weight:700;margin-left:2px">✓</span></td>` : `<td style="color:var(--muted)">${wv == null ? '—' : pc0(wv)}</td>`}</tr>`; }).join('');
+      ${ws && /cal|meas/i.test(ws) ? `<td><span style="background:rgba(0,200,5,.18);color:var(--green);font-weight:700;border-radius:999px;padding:2px 8px">${wv == null ? '—' : pc0(wv)}</span></td>` : `<td style="color:var(--muted)">${wv == null ? '—' : pc0(wv)}</td>`}</tr>`; }).join('');
   m.innerHTML = `<div class="panel" id="p4"><h3>Model confidence <span id="cfv" class="ctv"></span></h3>
       <div id="cfn" style="font-size:12px;font-weight:600;color:var(--muted);margin:-4px 0 16px"></div>
       <div id="c4"></div><div class="legend2" id="cfp"></div></div>
