@@ -661,20 +661,17 @@ function hookTiming(r) {
 }
 const ROPEN = new Set();
 function ratingsBody(k, rows, L) {
-  if (TENNIS.has(k)) return `<div class="sub2" style="margin:2px 0 8px">Cukey's ${lbl(k)} player ratings (tour, Challenger and qualifying results all count). <b>Pts</b> = share of points won vs an average player, above 50% (e.g. +2.0% wins 52% of points). <b>Hard / Clay / Grass</b> = the same on each surface. <b>Elo</b> = win/loss rating. <b>M</b> = matches rated.</div>` +
-    (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Player</th><th>Pts</th><th>Hard</th><th>Clay</th><th>Grass</th><th>Elo</th><th>M</th></tr>` +
+  if (TENNIS.has(k)) return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Player</th><th>Pts</th><th>Hard</th><th>Clay</th><th>Grass</th><th>Elo</th><th>M</th></tr>` +
       rows.map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${r.name || r.abbr}</td>
         <td class="${cls(r.dom)}" style="font-weight:700">${sgnP(r.dom * 100, 1)}%</td><td>${sgnP(r.hard * 100, 1)}</td><td>${sgnP(r.clay * 100, 1)}</td><td>${sgnP(r.grass * 100, 1)}</td>
         <td class="gd">${r.elo}</td><td style="color:var(--muted)">${r.games}</td></tr>`).join('') + '</table></div>'
       : '<div class="empty">Fills in once the backfill runs.</div>');
-  if (k === 'nhl') return `<div class="sub2" style="margin:2px 0 8px">Cukey's NHL ratings. <b>Net</b> = goals better than an average team per game (offense + defense). <b>Off / Def</b> = goals for / saved vs average. <b>SF / SA</b> = shots for / against per game vs an average opponent. <b>Form</b> = how they've run vs their rating lately.</div>` +
-    (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>Net</th><th>Off</th><th>Def</th><th>SF</th><th>SA</th><th>Elo</th><th>Form</th></tr>` +
+  if (k === 'nhl') return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>Net</th><th>Off</th><th>Def</th><th>SF</th><th>SA</th><th>Elo</th><th>Form</th></tr>` +
       rows.slice().sort((a, b) => b.net - a.net).map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.games} games</span></td>
         <td class="${cls(r.net)}" style="font-weight:700">${sgnP(r.net, 2)}</td><td>${sgnP(r.off, 2)}</td><td>${sgnP(r.deff, 2)}</td>
         <td>${r.adj_o != null ? r.adj_o.toFixed(1) : '—'}</td><td>${r.adj_d != null ? r.adj_d.toFixed(1) : '—'}</td><td class="gd">${r.elo}</td><td class="${cls(r.form)}">${sgnP(r.form, 2)}</td></tr>`).join('') + '</table></div>'
       : '<div class="empty">No NHL ratings yet.</div>');
-  return `<div class="sub2" style="margin:2px 0 8px"><b>AdjO / AdjD</b> = points scored / allowed per 100 possessions vs an average Division I team (KenPom-style, from ESPN box scores, rebuilt daily). <b>EM</b> = the margin. <b>Tempo</b> = possessions per game. <b>Luck</b> = win % above what the scoring says. <b>SOS</b> = average EM of opponents. <b>HCA</b> = this team's own home-court edge in points (league ${L.hca ?? '—'}).</div>` +
-    (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>EM</th><th>AdjO</th><th>AdjD</th><th>Tempo</th><th>Luck</th><th>SOS</th><th>HCA</th><th>Elo</th></tr>` +
+  return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>EM</th><th>AdjO</th><th>AdjD</th><th>Tempo</th><th>Luck</th><th>SOS</th><th>HCA</th><th>Elo</th></tr>` +
       rows.slice(0, 365).map(r => `<tr><td class="l" style="color:var(--muted)">${r.rk}</td><td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.w}-${r.l}</span></td>
         <td class="${cls(r.adj_em)}" style="font-weight:700">${sgnP(r.adj_em, 1)}</td><td>${r.adj_o.toFixed(1)}</td><td>${r.adj_d.toFixed(1)}</td><td>${r.tempo}</td>
         <td class="${cls(r.luck)}">${sgnP(r.luck, 3)}</td><td>${sgnP(r.sos, 1)}</td><td>${r.hca.toFixed(1)}</td><td class="gd">${r.elo}</td></tr>`).join('') + '</table></div>'
