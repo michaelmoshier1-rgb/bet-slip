@@ -227,6 +227,7 @@ details.day.obx{border-color:var(--aqua)}details.day.obx>summary{align-items:cen
 details.cfx .otb tr td{background:rgba(255,80,0,.13)}details.cfx .otb tr.tkn td{background:rgba(0,200,5,.13)}details.cfx .otb tr:first-child th{background:none}
 details.day.cfx>summary{align-items:center}
 .cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+details.day.cfx.cfp{border-color:var(--gold)}details.day.cfx.cfa{border-color:var(--green)}details.day.cfx.cfa .cfn{color:var(--green)}
 .otb button.tk{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 14px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 .otb button.tk.on{border-color:var(--green);background:var(--green);color:#000}
 .otb button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
@@ -454,10 +455,11 @@ function confirmedHTML(now) {   // same bets as Open bets, newest lock first, wi
   const nt = bs.filter(b => TAKEN[b.key]).length;
   const rows = bs.map(b => { const t = !!TAKEN[b.key];
     return `<tr class="${t ? 'tkn' : ''}">${betCells(b, now)}<td><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></td></tr>`; }).join('');
-  return `<details class="day cfx" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Confirmed</span><span class="cfn">${nt}/${bs.length}</span></summary>
+  const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
+  return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfn">${nt}/${bs.length}</span></summary>
     ${bs.length ? `<table class="otb">${COLS}
       <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>Taken</th></tr>${rows}</table>`
-      : `<div class="empty" style="padding:14px 16px">No open bets to confirm.</div>`}
+      : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
 }
 function render() {
@@ -473,7 +475,7 @@ function render() {
   if (TAB === 'log') return renderLog(m, Dd);
   if (TAB === 'model') return renderModel(m);
   if (TAB === 'rate') return renderRatings(m);
-  m.innerHTML = `<div style="height:8px"></div>` + openBetsHTML(now) + confirmedHTML(now) + clvTodayPanel();
+  m.innerHTML = `<div style="height:8px"></div>` + confirmedHTML(now) + clvTodayPanel();
   fitBets(m);
   const ob = m.querySelector('details.obx');
   if (ob) ob.addEventListener('toggle', () => { OB_OPEN = ob.open; });
@@ -877,6 +879,9 @@ function clvTodayPanel() {
 function drawClvTodayCombined(D) {
   const el = document.getElementById('c3'); if (!el) return;
   const P_ = combinedClvToday(D), tv = document.getElementById('ctv'), ts = document.getElementById('cts');
+  const pn = document.getElementById('p3');   // box outline: red below 0%, white at 0.00%, green above
+  if (pn) { const v = P_.length ? Math.round(P_[P_.length - 1].avg * 10000) : null;
+    pn.style.borderColor = v == null ? '' : v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : '#fff'; }
   if (!P_.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once today's bets have a price to compare against.</div>`; tv.textContent = ''; ts.textContent = ''; return; }
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
   const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.xp == null ? '' : `<span class="ev3"><span class="evl">EXP PROFIT</span><span style="color:${col(p.xp)}">${sgnP(p.xp, 2)}u</span></span>`}`;
