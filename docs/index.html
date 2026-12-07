@@ -213,6 +213,18 @@ details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red
 .flat{color:var(--muted)}.gd{color:var(--gold)}
 .ctv .ev{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:3px}
 .spr b.w{white-space:nowrap}
+details.day.obx{border-color:var(--aqua)}
+.otb{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.otb th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:6px 4px 8px;white-space:nowrap}
+.otb td{padding:9px 4px;background:rgba(255,214,10,.10);border-bottom:2px solid var(--card);text-align:right;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:650}
+.otb th.l,.otb td.l{text-align:left}.otb th:first-child,.otb td:first-child{padding-left:14px}.otb th:last-child,.otb td:last-child{padding-right:12px}
+.otb .otp{display:block;font-size:12.5px;color:var(--text)}.otb .osp{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:2px}
+.otb .otm{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#fff;font-weight:600;line-height:1.5;overflow:hidden;text-overflow:ellipsis}
+.otb .otm .lg{width:14px;height:14px;object-fit:contain;flex:none}.otb .otm>span{overflow:hidden;text-overflow:ellipsis}
+.otb td.obt{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:-.1px}
+.otb td.omn{color:var(--aqua);font-size:11px;font-weight:600}
+@media(max-width:380px){.otb td{font-size:12px}.otb td.obt{font-size:11.5px}.otb .otm{font-size:10.5px}}
+
 .spt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .spt col.c1{width:34%}.spt th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:0 0 8px;white-space:nowrap}
 .spt td{font-size:14px;font-weight:700;text-align:right;padding:12px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -398,18 +410,27 @@ function scanText(now) {
   const h = now.getHours();
   return h >= QUIET[0] && h < QUIET[1] ? 'resume 8:00 AM' : 'every 15 min';
 }
+function openBetBet(b) {   // the bet in gold with its price in parentheses
+  const t = b.mkt === 'ml' ? (b.side === 'home' ? b.home : b.away)
+    : b.mkt === 'spread' ? `${b.side === 'home' ? b.home : b.away} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`
+    : `${b.side === 'over' ? 'O' : 'U'} ${b.line}`;
+  return `${t} (${fmtOdds(b.price)})`;
+}
 function openBetsHTML(now) {
   const bs = combined().filter(b => b.result === 'pending').sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.locked_at || '').localeCompare(b.locked_at || ''));
+  const team = (lg, nm) => `<span class="otm">${logo(lg)}<span>${nm}</span></span>`;
   const rows = bs.map(b => {
     const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null), w = worstPrice(b);
-    const started = new Date(b.start) <= now;
-    return `<tr class="bl ${b.src} r-pending"><td class="l">${tm(b.start_et)}<span class="tv">${started ? 'live' : (new Date(b.start).toDateString() === now.toDateString() ? (b.tv && b.tv.length ? b.tv[0] : '&nbsp;') : dayName(ymd(new Date(b.start))).replace(/^\w+, /, ''))}</span></td>
-      <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
-      <td class="edg">${w == null ? '—' : fmtOdds(w)}</td>
+    const today = new Date(b.start).toDateString() === now.toDateString();
+    return `<tr><td class="l"><span class="otp">${tm(b.start_et)}</span><span class="osp">${lbl(b.sport)}${today ? '' : ' · ' + new Date(b.start).toLocaleDateString([], {weekday: 'short'})}</span></td>
+      <td class="l omu">${team(b.away_logo, b.away)}${team(b.home_logo, b.home)}</td>
+      <td class="l obt">${openBetBet(b)}</td>
+      <td class="omn">${w == null ? '—' : fmtOdds(w)}</td>
       <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
-  return `<details class="day dpend" open data-id="openbets"><summary><span>Open bets</span></summary>
-    ${bs.length ? `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
+  return `<details class="day obx" open data-id="openbets"><summary><span>Open bets</span></summary>
+    ${bs.length ? `<table class="otb"><colgroup><col style="width:21%"><col style="width:18%"><col style="width:32%"><col style="width:13%"><col style="width:16%"></colgroup>
+      <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
 }
