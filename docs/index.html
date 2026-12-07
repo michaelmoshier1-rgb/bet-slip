@@ -425,7 +425,7 @@ function openBetBet(b) {   // the bet in gold with its price in parentheses
 }
 // "Taken" checkmarks on the Confirmed list: kept in this browser (per device)
 let TAKEN = (() => { try { return JSON.parse(localStorage.getItem('bs2_taken') || '{}'); } catch (e) { return {}; } })();
-let CONF_OPEN = false;   // Confirmed starts closed; remembers open/closed while the page is up
+let CONF_OPEN = false, OB_OPEN = false;   // both start closed; remember open/closed while the page is up
 function saveTaken() { try { localStorage.setItem('bs2_taken', JSON.stringify(TAKEN)); } catch (e) {} }
 function pendingBets() { return combined().filter(b => b.result === 'pending'); }
 function betCells(b, now) {   // Tip / Matchup / Bet / Min, shared by Open bets and Confirmed
@@ -443,7 +443,7 @@ function openBetsHTML(now) {
     const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
     return `<tr>${betCells(b, now)}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
-  return `<details class="day obx" open data-id="openbets"><summary><span>Open bets</span><span class="obn">${bs.length} Bet${bs.length === 1 ? '' : 's'}</span></summary>
+  return `<details class="day obx" ${OB_OPEN ? 'open' : ''} data-id="openbets"><summary><span>Open bets</span><span class="obn">${bs.length} Bet${bs.length === 1 ? '' : 's'}</span></summary>
     ${bs.length ? `<table class="otb">${COLS}
       <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
@@ -475,6 +475,8 @@ function render() {
   if (TAB === 'rate') return renderRatings(m);
   m.innerHTML = `<div style="height:8px"></div>` + openBetsHTML(now) + confirmedHTML(now) + clvTodayPanel();
   fitBets(m);
+  const ob = m.querySelector('details.obx');
+  if (ob) ob.addEventListener('toggle', () => { OB_OPEN = ob.open; });
   const cf = m.querySelector('details.cfx');
   if (cf) cf.addEventListener('toggle', () => { CONF_OPEN = cf.open; });
   m.querySelectorAll('button.tk').forEach(btn => btn.addEventListener('click', e => {
