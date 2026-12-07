@@ -398,7 +398,7 @@ function openBetsHTML(now) {
     const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null), w = worstPrice(b);
     const started = new Date(b.start) <= now;
     return `<tr class="bl ${b.src} r-pending"><td class="l">${tm(b.start_et)}<span class="tv">${started ? 'live' : (new Date(b.start).toDateString() === now.toDateString() ? (b.tv && b.tv.length ? b.tv[0] : '&nbsp;') : dayName(ymd(new Date(b.start))).replace(/^\w+, /, ''))}</span></td>
-      <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''} · locked ${tm(b.locked_at)}</span></td><td>${fmtOdds(b.price)}</td>
+      <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
       <td class="edg">${w == null ? '—' : fmtOdds(w)}</td>
       <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
