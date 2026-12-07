@@ -232,7 +232,7 @@ details.mdl[open]{border-color:#3a3a3e}details.mdl .body{padding:0 10px 10px}
 .tdet>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:650;padding:8px 2px;border-top:1px solid var(--line)}
 .tdet>summary::-webkit-details-marker{display:none}.tdet .chev{color:var(--muted);transition:transform .15s}.tdet[open] .chev{transform:rotate(90deg)}
 .tgh{color:var(--muted);font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;margin:12px 0 4px}
-.tleg,.trw{display:grid;grid-template-columns:118px 1fr 52px 34px;gap:8px;align-items:center}
+.tleg,.trw{display:grid;grid-template-columns:150px 1fr 46px 28px;gap:6px;align-items:center}.trw .tc{color:var(--muted);font-size:10.5px}
 .tleg{color:var(--muted);font-size:10.5px;font-weight:600;padding:2px 6px}
 .trw{font-size:12px;padding:3px 6px;border-radius:6px}.trw .tl{white-space:nowrap;color:var(--text)}.trw .tn{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 .trw .tv2{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
@@ -555,19 +555,23 @@ function timingPanel(r) {
   const T = r.md.timing || {}, sl = T.slots || [], id = `tm-${r.mk}`, mx = Math.max(.01, ...sl.filter(x => x.clv != null).map(x => Math.abs(x.clv)));
   const best = T.best, lock = T.lock, mn = (D.slots || {}).min_n || 20, tn = (D.slots || {}).trust_n || 100;
   const row = x => { const on = x.k === best, lk = x.k === lock, v = x.clv, w = v == null ? 0 : Math.abs(v) / mx * 50;
-    return `<div class="trw${on ? ' best' : ''}${lk ? ' lk' : ''}"><span class="tl">${x.label}${lk ? ' <b class="lkb">LOCK</b>' : ''}</span>
+    const [la, lb] = x.label.split(' · ');
+    return `<div class="trw${on ? ' best' : ''}${lk ? ' lk' : ''}"><span class="tl">${la.replace('Open + ', '+')}${lb ? ` <span class="tc">${lb}</span>` : ''}${lk ? ' <b class="lkb">LOCK</b>' : ''}</span>
       <span class="tb"><i style="${v == null ? '' : v >= 0 ? `left:50%;width:${w}%;background:var(--green)` : `left:${50 - w}%;width:${w}%;background:var(--red)`}"></i></span>
       <span class="tv2 ${v == null ? '' : cls(v)}">${v == null ? '—' : sgn(v * 100, 1) + '%'}</span><span class="tn">${x.n || ''}</span></div>`; };
   const grp = (t, xs) => `<div class="tgh">${t}</div>` + xs.map(row).join('');
   const op = sl.filter(x => x.k[0] === 'o'), tp = sl.filter(x => x.k[0] === 't');
   const bx = sl.find(x => x.k === best);
-  const sum = T.trusted ? `Locking <b class="gd">${T.lock_label}</b>: proven better than the open over ${bx ? bx.n : 0} bets.`
-    : `Locking <b class="gd">${T.lock_label || 'at open'}</b> until another time proves better (${tn}+ bets over ${(D.slots || {}).trust_days || 10}+ days).${bx ? ` Best so far: <b>${bx.label}</b> (${bx.n} bets).` : ''}`;
+  const sum = T.trusted ? `Locking <b class="gd">${T.lock_label}</b> (${T.lock_slot}): proven better than the open over ${bx ? bx.n : 0} bets.`
+    : `Locking <b class="gd">${T.lock_label}</b> (${T.lock_slot}) until another time proves better (${tn}+ bets over ${(D.slots || {}).trust_days || 10}+ days).${bx ? ` Best so far: <b>${bx.label}</b> (${bx.n} bets).` : ''}`;
+  const oe = (D.opens || {})[r.mk];
+  const otxt = oe ? `DraftKings usually has ${oe.source === 'learned' ? '75%+' : 'most'} of a slate's lines up by <b>${oe.text}</b>${oe.source === 'learned' ? ` (from ${oe.n} openings watched)` : ' (typical, until 30 openings are watched)'}. Lock times count from there, never earlier than 15 minutes after it. A game whose line is late locks the moment it posts.` : '';
   return `<div class="panel mpan"><div class="mtt" style="margin-bottom:4px">Best time to bet</div>
+    <div class="msb" style="margin-bottom:6px">${otxt}</div>
     <div class="msb" style="margin-bottom:8px">${sum} ${(T.games || 0).toLocaleString()} games replayed so far.</div>
     <details class="tdet" data-id="${id}" ${TOPEN.has(id) ? 'open' : ''}><summary>Every 15 minutes <span class="chev">›</span></summary>
       <div class="tleg"><span>When</span><span>CLV if bet then</span><span style="text-align:right">CLV</span><span style="text-align:right">Bets</span></div>
-      ${grp('After the line opens', op)}${grp('Before tip', tp)}
+      ${grp('After the estimated open', op)}${grp('Before tip', tp)}
       <div class="legend2">Every finished game is replayed at each time: would the model have bet there, and what CLV would that line have got against the close? Rated once a time has ${mn}+ bets; gold = best so far.</div>
     </details></div>`;
 }
