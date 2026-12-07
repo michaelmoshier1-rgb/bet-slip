@@ -402,7 +402,7 @@ function openBetsHTML(now) {
       <td class="edg">${w == null ? '—' : fmtOdds(w)}</td>
       <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
-  return `<details class="day dpend" open data-id="openbets"><summary><span>Open bets</span><span style="color:var(--muted)">${bs.length} open · scanning ${scanText(now)}</span></summary>
+  return `<details class="day dpend" open data-id="openbets"><summary><span>Open bets</span></summary>
     ${bs.length ? `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
