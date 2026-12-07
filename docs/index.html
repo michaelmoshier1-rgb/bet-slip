@@ -265,8 +265,8 @@ const REPO = 'michaelmoshier1-rgb/cukey';
 const SRC = ['https://michaelmoshier1-rgb.github.io/cukey/slip.json', `https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`];
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
-const SPORT_KEYS = ['ncaab', 'nhl'];
-const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA'};
+const SPORT_KEYS = ['ncaab', 'nhl', 'atpc', 'wtac'];
+const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA', atpc: 'Challenger', wtac: 'WTA 125'};
 const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -295,8 +295,11 @@ const cls = x => x == null || Math.abs(x) < 5e-4 ? '' : x > 0 ? 'up' : 'down';
 const GRADED = r => ['win', 'loss', 'push'].includes(r);
 const rec = s => `${s.w}-${s.l}${s.p ? '-' + s.p : ''}`;
 const lbl = k => SPORT_LABEL[k] || k.toUpperCase();
-const mkLbl = k => { const [sp, mk] = String(k).split('|'); return mk ? `${lbl(sp)} ${mk === 'spread' ? 'Spreads' : mk === 'total' ? 'Totals' : 'ML'}` : k === 'spread' ? 'Spreads' : k === 'total' ? 'Totals' : lbl(k); };
-const GROUPS = ['ncaab|spread', 'ncaab|total', 'nhl|total'];
+const TENNIS = new Set(['atpc', 'wtac']);
+const mkLbl = k => { const [sp, mk] = String(k).split('|'); if (mk && TENNIS.has(sp)) return lbl(sp);
+  return mk ? `${lbl(sp)} ${mk === 'spread' ? 'Spreads' : mk === 'total' ? 'Totals' : 'ML'}` : k === 'spread' ? 'Spreads' : k === 'total' ? 'Totals' : lbl(k); };
+const GROUPS = ['ncaab|spread', 'ncaab|total', 'nhl|total', 'atpc|ml', 'wtac|ml'];
+const betKind = b => TENNIS.has(b.sport) ? lbl(b.sport) : `${lbl(b.sport)} ${b.mkt === 'spread' ? 'Spread' : b.mkt === 'total' ? 'Total' : 'ML'}`;
 const gk = b => b.sport + '|' + b.mkt;
 const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : '';
 const betDay = now => now.getHours() < DAY_RESET_HOUR ? addDays(ymd(now), -1) : ymd(now);
@@ -314,7 +317,7 @@ function betText(b) {
 }
 function combined() {
   return ((D_ && D_.bets) || []).map(b => ({...b, src: 'o', start_et: b.start, text: betText(b),
-    tag: `${lbl(b.sport)} ${b.mkt === 'spread' ? 'Spread' : 'Total'}`, tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
+    tag: betKind(b), tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
 }
 
 // ---- lock times: every bet locks at its sport's lock time before tip (15-min grid) ----
@@ -357,7 +360,7 @@ const amOf = q => q <= 0 || q >= 1 ? null : q >= 0.5 ? Math.round(-100 * q / (1 
 function worstPrice(b) {
   const be = beOf(b.price);
   if (be == null || b.edge == null) return null;
-  return amOf(be + b.edge - 0.005);   // equal to the price = no room: anything worse isn't worth it
+  return amOf(be + b.edge - (b.min_clv ?? 0.005));   // Cukey models: +0.5% expected CLV; NCAAB: break-even vs the close
 }
 function betPills(b, first) {
   const w = worstPrice(b), lab = b.mkt === 'ml' ? (b.side === 'home' ? b.home : b.away) : b.mkt === 'total' ? `${b.side === 'over' ? 'O' : 'U'} ${b.line}` : betText(b);
@@ -367,7 +370,7 @@ function slotBody(items) {   // one line per bet; a game with two bets shows its
   const MO = {spread: 0, ml: 1, total: 2};
   return items.slice().sort((a, b) => a.start.localeCompare(b.start) || a.gid.localeCompare(b.gid) || MO[a.mkt] - MO[b.mkt]).map((f, i) => {
     const mu = `${logo(f.away_logo)}<b>${f.away}</b><span class="at">@</span>${logo(f.home_logo)}<b>${f.home}</b>`;
-    const meta = `<span class="sub"><span class="sp">${lbl(f.sport)} ${f.mkt === 'spread' ? 'Spread' : 'Total'} · </span>${dayName(ymd(new Date(f.start)))} · ${tm(f.start)}${f.fair != null ? ` · fair ${f.mkt === 'spread' ? fmtLine(f.side === 'home' ? f.fair : -f.fair) : f.fair}` : ''}</span>`;
+    const meta = `<span class="sub"><span class="sp">${betKind(f)} · </span>${dayName(ymd(new Date(f.start)))} · ${tm(f.start)}${f.fair != null ? ` · fair ${f.mkt === 'spread' ? fmtLine(f.side === 'home' ? f.fair : -f.fair) : f.fair}` : ''}</span>`;
     return `<div class="game"><div class="row pink"><span class="lab2"><span class="top">${mu}</span>${meta}</span><span class="pills">${betPills(f, i === 0)}</span></div></div>`;
   }).join('');
 }
@@ -382,11 +385,7 @@ function slotHTML(s, items, now) {
       : slotWait(s.key, t, pg)}</div></details>`;
 }
 
-function slotWait(k, t, pg) {
-  const p = plannedAt(k) || {}, mk = p.mkts || {};
-  const parts = GROUPS.filter(x => mk[x]).map(x => `${mk[x]} ${mkLbl(x).replace(/s$/, '')}${mk[x] === 1 ? '' : 's'}`);
-  return `<div class="empty">Bet Slip checks ${parts.join(' and ') || 'these games'} at ${hr(t)}. A bet locks wherever the model's number is far enough from DraftKings'.</div>`;
-}
+function slotWait(k, t, pg) { return ''; }   // upcoming windows show just the time, markets and countdown
 function render() {
   if (!D_) return;
   const now = new Date(), Dd = betDay(now);
@@ -479,7 +478,7 @@ function renderModel(m) {
   m.innerHTML = '<div style="height:8px"></div>' + rows.map(r => {
     const id = r.sp + '|' + r.mk, p = r.E.p;
     return `<details class="slot mdl" data-id="${id}" ${OPENM.has(id) ? 'open' : ''}>
-      <summary><span class="t mnm">${lbl(r.sp)} ${MKN[r.mk]}</span>
+      <summary><span class="t mnm">${mkLbl(r.sp + '|' + r.mk)}</span>
         <span class="mstk"><span class="mst ${r.st[0]}">${r.st[1]}</span>${r.st[0] === 'trend' ? (['Learning','Quiet','Early'].includes(r.md.status) ? '<span class="mst early">Too early</span>' : '<span class="mst off">Inactive</span>') : ''}</span><span class="s"></span>
         <span class="mlk">${(r.md.timing || {}).lock_label || (r.md.lock_label || lockTxt(r.sp, r.E.sweet)).replace('the night before', 'night before')}</span><span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary>
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
@@ -599,6 +598,12 @@ function hookTiming(r) {
 }
 const ROPEN = new Set();
 function ratingsBody(k, rows, L) {
+  if (TENNIS.has(k)) return `<div class="sub2" style="margin:2px 0 8px">Cukey's ${lbl(k)} player ratings (tour, Challenger and qualifying results all count). <b>Pts</b> = share of points won vs an average player, above 50% (e.g. +2.0% wins 52% of points). <b>Hard / Clay / Grass</b> = the same on each surface. <b>Elo</b> = win/loss rating. <b>M</b> = matches rated.</div>` +
+    (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Player</th><th>Pts</th><th>Hard</th><th>Clay</th><th>Grass</th><th>Elo</th><th>M</th></tr>` +
+      rows.map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${r.name || r.abbr}</td>
+        <td class="${cls(r.dom)}" style="font-weight:700">${sgnP(r.dom * 100, 1)}%</td><td>${sgnP(r.hard * 100, 1)}</td><td>${sgnP(r.clay * 100, 1)}</td><td>${sgnP(r.grass * 100, 1)}</td>
+        <td class="gd">${r.elo}</td><td style="color:var(--muted)">${r.games}</td></tr>`).join('') + '</table></div>'
+      : '<div class="empty">Fills in once the backfill runs.</div>');
   if (k === 'nhl') return `<div class="sub2" style="margin:2px 0 8px">Cukey's NHL ratings. <b>Net</b> = goals better than an average team per game (offense + defense). <b>Off / Def</b> = goals for / saved vs average. <b>SF / SA</b> = shots for / against per game vs an average opponent. <b>Form</b> = how they've run vs their rating lately.</div>` +
     (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>Net</th><th>Off</th><th>Def</th><th>SF</th><th>SA</th><th>Elo</th><th>Form</th></tr>` +
       rows.slice().sort((a, b) => b.net - a.net).map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.games} games</span></td>
@@ -616,9 +621,10 @@ function renderRatings(m) {
   let T = D.teams || {}; const L = D.league || {};
   if (Array.isArray(T)) T = {ncaab: T};
   T = {...T, nhl: (T.nhl || []).filter(r => (r.games || 0) >= 10)};   // drops exhibition / all-star sides
-  const list = [['ncaab', 'NCAAB Ratings'], ['nhl', 'NHL Ratings']].filter(([k]) => (T[k] || []).length);
+  T = {...T, atpc: (T.atpc || []).filter(r => (r.games || 0) >= 10), wtac: (T.wtac || []).filter(r => (r.games || 0) >= 10)};
+  const list = [['ncaab', 'NCAAB Ratings'], ['nhl', 'NHL Ratings'], ['atpc', 'Challenger Ratings'], ['wtac', 'WTA 125 Ratings']].filter(([k]) => (T[k] || []).length);
   m.innerHTML = '<div style="height:8px"></div>' + list.map(([k, name]) => `<details class="slot mdl" data-id="${k}" ${ROPEN.has(k) ? 'open' : ''}>
-      <summary><span class="t mnm">${name}</span><span class="s"></span><span class="mlk">${T[k].length} teams</span><span class="chev">›</span></summary>
+      <summary><span class="t mnm">${name}</span><span class="s"></span><span class="mlk">${T[k].length} ${TENNIS.has(k) ? 'players' : 'teams'}</span><span class="chev">›</span></summary>
       <div class="body" data-b="${k}"></div></details>`).join('') + (list.length ? '' : '<div class="panel"><div class="empty">No ratings yet.</div></div>');
   const fill = d => { const b = d.querySelector('[data-b]'); if (!b.innerHTML) b.innerHTML = ratingsBody(d.dataset.id, T[d.dataset.id] || [], L); };
   m.querySelectorAll('details.mdl').forEach(d => {
