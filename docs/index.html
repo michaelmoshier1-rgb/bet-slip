@@ -213,6 +213,12 @@ details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red
 .flat{color:var(--muted)}.gd{color:var(--gold)}
 .ctv .ev{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:3px}
 .spr b.w{white-space:nowrap}
+.spt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
+.spt col.c1{width:34%}.spt th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:0 0 8px;white-space:nowrap}
+.spt td{font-size:14px;font-weight:700;text-align:right;padding:12px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spt th.l,.spt td.l{text-align:left}.spt td.l{color:var(--muted);font-weight:600;font-size:13.5px}.spt td.w{color:var(--text)}
+@media(max-width:380px){.spt td{font-size:12.5px}.spt td.l{font-size:12px}}
+
 
 .tt td,.tt th{white-space:nowrap}.tt{table-layout:auto;width:max-content;min-width:100%}.tt th{width:auto!important}.tt th:first-child,.tt td:first-child{padding-left:4px}.tt td,.tt th{padding:8px 6px}.tt .lg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
 
@@ -262,7 +268,7 @@ details.mdl .body{padding:0 12px 12px}
 <script>
 // Bet Slip: NCAAB spreads & totals. The model runs inside Cukey's 15-minute job and publishes slip.json there.
 const REPO = 'michaelmoshier1-rgb/cukey';
-const SRC = ['https://michaelmoshier1-rgb.github.io/cukey/slip.json', `https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`];
+const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'https://michaelmoshier1-rgb.github.io/cukey/slip.json'];   // repo copy first: current even when Pages publishing fails
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
 const SPORT_KEYS = ['ncaab', 'nhl', 'atpc', 'wtac'];
@@ -552,23 +558,14 @@ function seasonTxt(E) {
   const ss = E.seasons || {}, k = Object.keys(ss).sort();
   return k.length ? ' By season: ' + k.map(y => `${String(+y).slice(2)}-${String(+y + 1).slice(2)} <span class="${cls(ss[y].clv)}" style="font-weight:700">${sgnP(ss[y].clv * 100, 1)}%</span> (${ss[y].n})`).join(' · ') : '';
 }
-function agreePanel(r) {
-  const E = r.E, by = E.by_cp || {}, ck = r.md.src === 'cukey';
-  const ks = Object.keys(by).filter(k => (by[k].games || 0) > 0);
+function agreePanel(r) {   // one line per model, from the bets it has locked and the closes they ran into
+  const E = r.E, n = E.clv_n || 0;
   const pc = (v, good) => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${good(v) ? 'up' : 'down'}">${Math.round(v * 100)}%</span>`;
   const cl = v => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
-  const gp = E.gaps || [];
   return `<div class="panel mpan"><div class="mtt" style="margin-bottom:8px">Market agreement</div>
-    ${ks.length ? `<table class="agt"><tr><th class="l">Locked</th><th>Bets</th><th>Toward</th><th>Gap</th><th>CLV</th></tr>
-      ${ks.map(k => { const c = by[k];
-        const nm = c.label || cpLong(k);
-        return `<tr><td class="l">${k === E.sweet ? '<span class="tchip" style="font-size:11px">' + nm + '</span>' : nm}</td><td>${((ck ? c.n : c.games) || 0).toLocaleString()}</td>
-          <td>${pc(c.toward, v => v >= .5)}</td><td>${pc(c.conv, v => v > 0)}</td><td>${cl(c.clv)}</td></tr>`; }).join('')}</table>` : '<div class="empty">Fills in as locked bets reach their closing line.</div>'}
-    ${gp.length ? `<div class="mtt" style="margin:16px 0 8px;font-size:13px">By how far our number was from the line we bet</div>
-    <table class="agt"><tr><th class="l">Gap</th><th>Games</th><th>Toward</th><th>Away</th><th>CLV</th></tr>
-      ${gp.map(x => `<tr${x.bet ? ' style="background:rgba(255,214,10,.06)"' : ''}><td class="l">${x.lo}${x.hi ? '–' + x.hi : '+'} pts${x.bet ? ' <span class="gd" style="font-size:10px;font-weight:800">BET</span>' : ''}</td><td>${x.games.toLocaleString()}</td>
-        <td>${pc(x.toward, v => v >= x.away)}</td><td style="color:var(--muted)">${Math.round(x.away * 100)}%</td><td>${cl(x.clv)}</td></tr>`).join('')}</table>
-    <div class="legend2">Toward / Away = how often the close moved toward or away from our number. Gap = share of our gap the market closed by tip. CLV includes the vig (no move ≈ −2.3%).</div>` : ''}</div>`;
+    <table class="agt"><tr><th class="l">Model</th><th>Bets</th><th>Toward</th><th>Gap</th><th>CLV</th></tr>
+      <tr><td class="l">${mkLbl(r.sp + '|' + r.mk)}</td><td>${n.toLocaleString()}</td><td>${pc(E.toward, v => v >= .5)}</td><td>${pc(E.conv, v => v > 0)}</td><td>${cl(E.clv)}</td></tr></table>
+    <div class="legend2">Toward = how often the close moved toward the side we bet. Gap = share of our gap to the market it closed by tip. CLV includes the vig.</div></div>`;
 }
 // lock-time chart: every 15 minutes from the open and back from tip, rated by the CLV it would have got
 const TOPEN = new Set();
@@ -795,8 +792,10 @@ function renderResults(m, D) {
   </div>`;
   // results by sport
   const pcS = v => v == null ? '<span class="nil">—</span>' : `<span class="${cls(v)}">${Math.abs(v * 100).toFixed(1)}%</span>`;
-  h += `<div class="panel spb">` + GROUPS.map((k, i) => ({k, i, s: summ(all.filter(b => gk(b) === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) => { const g = s.w + s.l + s.p;   // most units on top
-    return `<div class="drow"><span class="spn">${mkLbl(k)}</span><span class="spr"><b class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</b><b class="w">${rec(s)}</b><span class="lb">ROI</span>${pcS(s.roi)}<span class="lb">CLV</span>${pcS(s.clv)}</span></div>`; }).join('') + `</div>`;
+  h += `<div class="panel spb"><table class="spt"><colgroup><col class="c1"><col><col><col><col></colgroup>
+    <tr><th class="l">Model</th><th>Units</th><th>Record</th><th>ROI</th><th>CLV</th></tr>` +
+    GROUPS.map((k, i) => ({k, i, s: summ(all.filter(b => gk(b) === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) => { const g = s.w + s.l + s.p;   // most units on top
+    return `<tr><td class="l">${mkLbl(k)}</td><td class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</td><td class="w">${rec(s)}</td><td>${pcS(s.roi)}</td><td>${pcS(s.clv)}</td></tr>`; }).join('') + `</table></div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
   h += `<div class="panel"><h3>Daily P&L</h3>` + (days.length ? days.map(d => { const s = summ(all.filter(b => b.date === d)), g = s.w + s.l + s.p;
