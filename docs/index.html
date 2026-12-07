@@ -224,6 +224,12 @@ details.day.obx{border-color:var(--aqua)}details.day.obx>summary{align-items:cen
 .otb .otm .lg{width:14px;height:14px;object-fit:contain;flex:none}.otb .otm>span{overflow:hidden;text-overflow:ellipsis}
 .otb td.obt{color:var(--gold);font-size:12px;font-weight:700;letter-spacing:-.1px}
 .otb td.omn{color:var(--aqua);font-size:11px;font-weight:600}
+.otb tr.tkn td{background:rgba(0,200,5,.13)}
+details.day.cfx>summary{align-items:center}
+.cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.otb button.tk{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 14px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.otb button.tk.on{border-color:var(--green);background:var(--green);color:#000}
+.otb button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media(max-width:380px){.otb td{font-size:12px}.otb td.obt{font-size:11.5px}.otb .otm{font-size:10.5px}}
 
 .spt{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
@@ -417,22 +423,41 @@ function openBetBet(b) {   // the bet in gold with its price in parentheses
     : `${b.side === 'over' ? 'O' : 'U'} ${b.line}`;
   return `${t} (${fmtOdds(b.price)})`;
 }
-function openBetsHTML(now) {
-  const bs = combined().filter(b => b.result === 'pending').sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.locked_at || '').localeCompare(b.locked_at || ''));
-  const team = (lg, nm) => `<span class="otm">${logo(lg)}<span>${nm}</span></span>`;
-  const rows = bs.map(b => {
-    const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null), w = worstPrice(b);
-    const today = new Date(b.start).toDateString() === now.toDateString();
-    return `<tr><td class="l"><span class="otp">${tm(b.start_et)}</span><span class="osp">${lbl(b.sport)}${today ? '' : ' · ' + new Date(b.start).toLocaleDateString([], {weekday: 'short'})}</span></td>
+// "Taken" checkmarks on the Confirmed list: kept in this browser (per device)
+let TAKEN = (() => { try { return JSON.parse(localStorage.getItem('bs2_taken') || '{}'); } catch (e) { return {}; } })();
+let CONF_OPEN = false;   // Confirmed starts closed; remembers open/closed while the page is up
+function saveTaken() { try { localStorage.setItem('bs2_taken', JSON.stringify(TAKEN)); } catch (e) {} }
+function pendingBets() { return combined().filter(b => b.result === 'pending'); }
+function betCells(b, now) {   // Tip / Matchup / Bet / Min, shared by Open bets and Confirmed
+  const team = (lg, nm) => `<span class="otm">${logo(lg)}<span>${nm}</span></span>`, w = worstPrice(b);
+  const today = new Date(b.start).toDateString() === now.toDateString();
+  return `<td class="l"><span class="otp">${tm(b.start_et)}</span><span class="osp">${lbl(b.sport)}${today ? '' : ' · ' + new Date(b.start).toLocaleDateString([], {weekday: 'short'})}</span></td>
       <td class="l omu">${team(b.away_logo, b.away)}${team(b.home_logo, b.home)}</td>
       <td class="l obt">${openBetBet(b)}</td>
-      <td class="omn">${w == null ? '—' : fmtOdds(w)}</td>
-      <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
+      <td class="omn">${w == null ? '—' : fmtOdds(w)}</td>`;
+}
+const COLS = '<colgroup><col style="width:21%"><col style="width:18%"><col style="width:32%"><col style="width:13%"><col style="width:16%"></colgroup>';
+function openBetsHTML(now) {
+  const bs = pendingBets().sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.locked_at || '').localeCompare(b.locked_at || ''));
+  const rows = bs.map(b => {
+    const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
+    return `<tr>${betCells(b, now)}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
   return `<details class="day obx" open data-id="openbets"><summary><span>Open bets</span><span class="obn">${bs.length} Bet${bs.length === 1 ? '' : 's'}</span></summary>
-    ${bs.length ? `<table class="otb"><colgroup><col style="width:21%"><col style="width:18%"><col style="width:32%"><col style="width:13%"><col style="width:16%"></colgroup>
+    ${bs.length ? `<table class="otb">${COLS}
       <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
+  </details>`;
+}
+function confirmedHTML(now) {   // same bets as Open bets, newest lock first, with a Taken checkmark per row
+  const bs = pendingBets().sort((a, b) => (b.locked_at || '').localeCompare(a.locked_at || '') || (a.start || '').localeCompare(b.start || ''));
+  const nt = bs.filter(b => TAKEN[b.key]).length;
+  const rows = bs.map(b => { const t = !!TAKEN[b.key];
+    return `<tr class="${t ? 'tkn' : ''}">${betCells(b, now)}<td><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></td></tr>`; }).join('');
+  return `<details class="day cfx" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Confirmed</span><span class="cfn">${nt}/${bs.length}</span></summary>
+    ${bs.length ? `<table class="otb">${COLS}
+      <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>Taken</th></tr>${rows}</table>`
+      : `<div class="empty" style="padding:14px 16px">No open bets to confirm.</div>`}
   </details>`;
 }
 function render() {
@@ -448,8 +473,16 @@ function render() {
   if (TAB === 'log') return renderLog(m, Dd);
   if (TAB === 'model') return renderModel(m);
   if (TAB === 'rate') return renderRatings(m);
-  m.innerHTML = `<div style="height:8px"></div>` + openBetsHTML(now) + clvTodayPanel();
+  m.innerHTML = `<div style="height:8px"></div>` + openBetsHTML(now) + confirmedHTML(now) + clvTodayPanel();
   fitBets(m);
+  const cf = m.querySelector('details.cfx');
+  if (cf) cf.addEventListener('toggle', () => { CONF_OPEN = cf.open; });
+  m.querySelectorAll('button.tk').forEach(btn => btn.addEventListener('click', e => {
+    e.preventDefault();
+    const k = btn.dataset.k;
+    if (TAKEN[k]) delete TAKEN[k]; else TAKEN[k] = Date.now();
+    saveTaken(); render();
+  }));
   drawClvTodayCombined(ymd(now));
 }
 
