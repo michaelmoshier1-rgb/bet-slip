@@ -440,7 +440,8 @@ function render() {
   const now = new Date(), Dd = betDay(now);
   { const ts = summ(combined().filter(b => b.date === Dd)), tg = ts.w + ts.l + ts.p;   // page glow follows today's units
     document.body.dataset.glow = !tg ? 'gold' : ts.u > 0.0001 ? 'up' : ts.u < -0.0001 ? 'down' : 'gold'; }
-  document.getElementById('meta').innerHTML = `Updated <b>${tm(D_.updated)}</b><br>Scanning <b>${scanText(now)}</b>`;
+  { const t = summ(combined().filter(b => b.date === Dd)), col = t.u > 0.0001 ? 'var(--green)' : t.u < -0.0001 ? 'var(--red)' : 'var(--gold)';
+    document.getElementById('meta').innerHTML = `Updated <b>${tm(D_.updated)}</b><br>Today's PnL <b>${rec(t)}</b> <b style="color:${col}">${sgnP(t.u)}u</b>`; }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   if (TAB === 'res') return renderResults(m, Dd);
