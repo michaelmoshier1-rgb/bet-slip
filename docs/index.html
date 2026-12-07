@@ -254,6 +254,7 @@ details.mdl[open]{border-color:#3a3a3e}details.mdl .body{padding:0 10px 10px}
 .mft{font-size:13px;margin-top:6px;line-height:1.6}
 .agt{width:100%;border-collapse:collapse;font-size:13px}.agt th{color:var(--muted);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
 .agt td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}.agt th.l,.agt td.l{text-align:left}.agt tr:last-child td{border-bottom:0}
+.agt.ag6{font-size:12px;table-layout:fixed}.agt.ag6 th,.agt.ag6 td{padding:8px 3px;white-space:nowrap}.agt.ag6 td.l{white-space:normal;line-height:1.2}
 .tchip{background:rgba(0,200,5,.15);color:var(--green);font-weight:800;border-radius:999px;padding:3px 9px}
 .tdet>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:650;padding:8px 2px;border-top:1px solid var(--line)}
 .tdet>summary::-webkit-details-marker{display:none}.tdet .chev{color:var(--muted);transition:transform .15s}.tdet[open] .chev{transform:rotate(90deg)}
@@ -618,14 +619,21 @@ function seasonTxt(E) {
   const ss = E.seasons || {}, k = Object.keys(ss).sort();
   return k.length ? ' By season: ' + k.map(y => `${String(+y).slice(2)}-${String(+y + 1).slice(2)} <span class="${cls(ss[y].clv)}" style="font-weight:700">${sgnP(ss[y].clv * 100, 1)}%</span> (${ss[y].n})`).join(' · ') : '';
 }
-function agreePanel(r) {   // one line per model, from the bets it has locked and the closes they ran into
-  const E = r.E, n = E.clv_n || 0;
-  const pc = (v, good) => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${good(v) ? 'up' : 'down'}">${Math.round(v * 100)}%</span>`;
-  const cl = v => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
-  return `<div class="panel mpan"><div class="mtt" style="margin-bottom:8px">Market agreement</div>
-    <table class="agt"><tr><th class="l">Model</th><th>Bets</th><th>Toward</th><th>Gap</th><th>CLV</th></tr>
-      <tr><td class="l">${mkLbl(r.sp + '|' + r.mk)}</td><td>${n.toLocaleString()}</td><td>${pc(E.toward, v => v >= .5)}</td><td>${pc(E.conv, v => v > 0)}</td><td>${cl(E.clv)}</td></tr></table>
-    <div class="legend2">Toward = how often the close moved toward the side we bet. Gap = share of our gap to the market it closed by tip. CLV includes the vig.</div></div>`;
+function agreePanel(r) {   // every matchup with a line since tracking began, bet or not: does the opening line move toward our model?
+  const A = r.E.agree || {}, u = A.unit === 'pts' ? ' pts' : '%', nil = '<span style="color:var(--muted)">—</span>';
+  const pc = v => v == null ? nil : `<span class="${v >= .5 ? 'up' : 'down'}">${Math.round(v * 100)}%</span>`;
+  const mv = v => v == null ? nil : `<span class="${cls(v)}">${sgnP(v, 2)}${A.unit === 'pts' ? '' : '%'}</span>`;
+  const cl = v => v == null ? nil : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
+  const tr = v => v == null ? nil : `<span style="color:${v > 0 ? '#6ea8fe' : 'var(--muted)'}">${Math.round(v * 100)}%</span>`;
+  const row = (lab, x) => `<tr><td class="l">${lab}</td><td>${(x.games || 0).toLocaleString()}</td><td>${pc(x.toward)}</td><td>${mv(x.move)}</td><td>${tr(x.trust)}</td><td>${cl(x.clv)}</td></tr>`;
+  const bands = (A.bands || []).map(b => row(`<span style="color:var(--muted)">${b.label}</span>`, b)).join('');
+  const sp = A.p;
+  return `<div class="panel mpan"><div class="mhd"><div><div class="mtt">Market agreement</div><div class="msb">${(A.games || 0).toLocaleString()} games</div></div>
+      <div style="text-align:right"><div class="mbig" style="color:${A.trust > 0 ? '#6ea8fe' : 'var(--muted)'}">${A.trust == null ? '—' : Math.round(A.trust * 100) + '%'}</div>
+      <div class="msb">trust vs market · strength <span style="color:${confCol(sp)};font-weight:700">${sp == null ? '—' : Math.round(sp * 100) + '%'}</span></div></div></div>
+    <table class="agt ag6"><colgroup><col style="width:30%"><col style="width:13%"><col style="width:14%"><col style="width:17%"><col style="width:12%"><col style="width:14%"></colgroup><tr><th class="l">Model</th><th>Games</th><th>Toward</th><th>Move${A.unit === 'pts' ? ' (pts)' : ''}</th><th>Trust</th><th>CLV</th></tr>
+      ${row(mkLbl(r.sp + '|' + r.mk), A)}${bands}</table>
+    <div class="legend2">Every matchup with a line since tracking began, bet or not${A.pending ? ` (${A.pending} more waiting on a close)` : ''}: our call at the first line we saw, then where that line closed. <b>Trust</b> = how much of our ${r.sp === 'ncaab' ? 'gap to the market' : 'predicted move'} the line actually travelled toward us: the weight our number deserves against the market's (0% = the market ignores us, 100% = it moves all the way to our number). <b>Strength</b> = how sure we are that move is real, not luck. Toward = of the lines that moved, how often they moved our way. Move = average move toward our side${A.unit === 'pts' ? ' in points' : ' in win-% points'}. CLV = if every call had been bet at the open (vig included). Rows below split the games by ${r.sp === 'ncaab' ? 'how far our number was from the opener' : 'the expected CLV the model gave the opener'}.</div></div>`;
 }
 // lock-time chart: every 15 minutes from the open and back from tip, rated by the CLV it would have got
 const TOPEN = new Set();
