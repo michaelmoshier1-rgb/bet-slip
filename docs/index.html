@@ -386,34 +386,42 @@ function slotHTML(s, items, now) {
 }
 
 function slotWait(k, t, pg) { return ''; }   // upcoming windows show just the time, markets and countdown
+// ---- Plays: one open menu of every bet locked and not yet graded (bets lock any 15-min scan the edge is there) ----
+const QUIET = [0, 8];   // ET hours nothing locks: midnight to 8am
+function scanText(now) {
+  const h = now.getHours();
+  return h >= QUIET[0] && h < QUIET[1] ? 'resume 8:00 AM' : 'every 15 min';
+}
+function openBetsHTML(now) {
+  const bs = combined().filter(b => b.result === 'pending').sort((a, b) => (a.start || '').localeCompare(b.start || '') || (a.locked_at || '').localeCompare(b.locked_at || ''));
+  const rows = bs.map(b => {
+    const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null), w = worstPrice(b);
+    const started = new Date(b.start) <= now;
+    return `<tr class="bl ${b.src} r-pending"><td class="l">${tm(b.start_et)}<span class="tv">${started ? 'live' : (new Date(b.start).toDateString() === now.toDateString() ? (b.tv && b.tv.length ? b.tv[0] : '&nbsp;') : dayName(ymd(new Date(b.start))).replace(/^\w+, /, ''))}</span></td>
+      <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''} · locked ${tm(b.locked_at)}</span></td><td>${fmtOdds(b.price)}</td>
+      <td class="edg">${w == null ? '—' : fmtOdds(w)}</td>
+      <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
+  }).join('');
+  return `<details class="day dpend" open data-id="openbets"><summary><span>Open bets</span><span style="color:var(--muted)">${bs.length} open · scanning ${scanText(now)}</span></summary>
+    ${bs.length ? `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
+      : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
+  </details>`;
+}
 function render() {
   if (!D_) return;
   const now = new Date(), Dd = betDay(now);
   { const ts = summ(combined().filter(b => b.date === Dd)), tg = ts.w + ts.l + ts.p;   // page glow follows today's units
     document.body.dataset.glow = !tg ? 'gold' : ts.u > 0.0001 ? 'up' : ts.u < -0.0001 ? 'down' : 'gold'; }
-  document.getElementById('meta').innerHTML = `Updated <b>${tm(D_.updated)}</b><br>Next bets <b>${nextBetTime(now)}</b>`;
-  tickCountdown();
+  document.getElementById('meta').innerHTML = `Updated <b>${tm(D_.updated)}</b><br>Scanning <b>${scanText(now)}</b>`;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   const m = document.getElementById('main');
   if (TAB === 'res') return renderResults(m, Dd);
   if (TAB === 'log') return renderLog(m, Dd);
   if (TAB === 'model') return renderModel(m);
   if (TAB === 'rate') return renderRatings(m);
-  const all = (D_.bets || []), bySlot = k => all.filter(b => slotKey(b.slot) === k);
-  // a lock window stays up (with all its plays) until the last of its games has started, whatever day it locked
-  const keys = [...new Set(all.filter(b => new Date(b.start) > now).map(b => slotKey(b.slot)))].filter(k => slotTime(k) <= now).sort();
-  const ran = keys.map(k => ({s: {key: k, who: GROUPS.filter(g => bySlot(k).some(b => gk(b) === g)).map(mkLbl)}, it: bySlot(k)}));
-  const nx = nextSlot(now), ahead = nx ? [{s: nx, it: []}] : [];
-  let h = `<div style="height:8px"></div>` + ran.map(o => slotHTML(o.s, o.it, now)).join('');
-  if (ahead.length) h += `<div class="sec" style="margin-top:${ran.length ? 34 : 4}px">Up next</div>` + ahead.map(o => slotHTML(o.s, o.it, now)).join('');
-  const wt = D_.waiting || {};
-  if (wt.n) h += `<div class="panel"><div class="empty"><b style="color:var(--text)">${wt.n}</b> more game${wt.n === 1 ? '' : 's'} qualify but DraftKings hasn't posted ${wt.n === 1 ? 'its line' : 'their lines'} yet. ${wt.n === 1 ? 'It locks' : 'Each locks'} ${wt.how || 'as soon as its line goes up'}.</div></div>`;
-  else if (!ran.length && !ahead.length) h += `<div class="panel"><div class="empty">Nothing scheduled yet. Games show up here once DraftKings posts their lines.</div></div>`;
-  h += clvTodayPanel();
-  m.innerHTML = h;
+  m.innerHTML = `<div style="height:8px"></div>` + openBetsHTML(now) + clvTodayPanel();
+  fitBets(m);
   drawClvTodayCombined(ymd(now));
-  tickCountdown();
-  m.querySelectorAll('details.slot').forEach(d => d.addEventListener('toggle', () => d.open ? OPEN.add(d.dataset.id) : OPEN.delete(d.dataset.id)));
 }
 
 function tickCountdown() {
@@ -480,11 +488,11 @@ function renderModel(m) {
     return `<details class="slot mdl" data-id="${id}" ${OPENM.has(id) ? 'open' : ''}>
       <summary><span class="t mnm">${mkLbl(r.sp + '|' + r.mk)}</span>
         <span class="mstk"><span class="mst ${r.st[0]}">${r.st[1]}</span>${r.st[0] === 'trend' ? (['Learning','Quiet','Early'].includes(r.md.status) ? '<span class="mst early">Too early</span>' : '<span class="mst off">Inactive</span>') : ''}</span><span class="s"></span>
-        <span class="mlk">${(r.md.timing || {}).lock_label || (r.md.lock_label || lockTxt(r.sp, r.E.sweet)).replace('the night before', 'night before')}</span><span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary>
+        <span class="mlk">${r.md.lock_label || 'Locks on edge'}</span><span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary>
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
-    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + agreePanel(r) + (r.md.timing ? timingPanel(r) : cukeyLockPanel(r)); drawConf(r); hookTiming(r); };
+    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + agreePanel(r); drawConf(r); };
   m.querySelectorAll('details.mdl').forEach(d => {
     if (d.open) fill(d);
     d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(d); } else OPENM.delete(d.dataset.id); });
@@ -507,7 +515,7 @@ function confPanel(r) {
   return `<div class="panel mpan"><div class="mhd"><div><div class="mtt">Model confidence</div><div class="msb">${(E.clv_n || 0).toLocaleString()} bets</div></div>
       <div style="text-align:right"><div class="mbig" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}${arr ? ` <span style="font-size:20px">${arr}</span>` : ''}</div>
       <div class="msb">CLV <span class="${cls(E.clv)}" style="font-weight:700">${E.clv == null ? '—' : sgn(E.clv * 100, 2) + '%'}</span></div></div></div>
-    ${r.md.src === 'cukey' ? `<div class="msb" style="margin:-2px 0 6px">Cukey's movement model (bets, lock times and stats come straight from Cukey). Tested walk-forward on ${(E.clv_n || 0).toLocaleString()} calls.</div>` : `<div class="msb" style="margin:-2px 0 6px">Tested at every opening line since 2024 (weekly refits, no hindsight): needs ${r.md.rule ? `${r.md.rule.min_gap} pts from our number, both teams ${r.md.rule.min_games}+ games` : ''}.${seasonTxt(E)}</div>`}
+    <div class="msb" style="margin:-2px 0 6px">From the bets this model has locked and the closing lines we saw them run into: ${(E.clv_n || 0).toLocaleString()} closed${E.open ? `, ${E.open} still open` : ''}. Locks any time a line clears ${r.md.rule_text || 'our edge'} (8 AM to midnight). No backtests.</div>
     <div id="cf-${r.sp}-${r.mk}"></div>
     ${pj ? `<div class="mft"><span style="color:#6ea8fe">Next 30 days</span> <b class="${cls(pj.mu)}">${sgnP(pj.mu, 1)}u</b><br>Range <b class="up">${sgnP(pj.hi, 0)}u</b> to <b class="down">${sgnP(pj.lo, 0)}u</b></div>`
       : `<div class="mft" style="color:var(--muted)">Projection starts once the model has graded test bets.</div>`}</div>`;
@@ -546,17 +554,17 @@ function seasonTxt(E) {
 }
 function agreePanel(r) {
   const E = r.E, by = E.by_cp || {}, ck = r.md.src === 'cukey';
-  const ks = Object.keys(by).filter(k => ck ? (by[k].n || 0) >= 20 : (by[k].games || 0) > 0);
+  const ks = Object.keys(by).filter(k => (by[k].games || 0) > 0);
   const pc = (v, good) => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${good(v) ? 'up' : 'down'}">${Math.round(v * 100)}%</span>`;
   const cl = v => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
   const gp = E.gaps || [];
   return `<div class="panel mpan"><div class="mtt" style="margin-bottom:8px">Market agreement</div>
-    ${ks.length ? `<table class="agt"><tr><th class="l">When</th><th>Bets</th><th>Toward</th><th>Gap</th><th>CLV</th></tr>
+    ${ks.length ? `<table class="agt"><tr><th class="l">Locked</th><th>Bets</th><th>Toward</th><th>Gap</th><th>CLV</th></tr>
       ${ks.map(k => { const c = by[k];
         const nm = c.label || cpLong(k);
         return `<tr><td class="l">${k === E.sweet ? '<span class="tchip" style="font-size:11px">' + nm + '</span>' : nm}</td><td>${((ck ? c.n : c.games) || 0).toLocaleString()}</td>
-          <td>${pc(c.toward, v => v >= .5)}</td><td>${pc(c.conv, v => v > 0)}</td><td>${cl(c.clv)}</td></tr>`; }).join('')}</table>` : '<div class="empty">Fills in after the next daily refit.</div>'}
-    ${gp.length ? `<div class="mtt" style="margin:16px 0 8px;font-size:13px">By how far our number was from the open</div>
+          <td>${pc(c.toward, v => v >= .5)}</td><td>${pc(c.conv, v => v > 0)}</td><td>${cl(c.clv)}</td></tr>`; }).join('')}</table>` : '<div class="empty">Fills in as locked bets reach their closing line.</div>'}
+    ${gp.length ? `<div class="mtt" style="margin:16px 0 8px;font-size:13px">By how far our number was from the line we bet</div>
     <table class="agt"><tr><th class="l">Gap</th><th>Games</th><th>Toward</th><th>Away</th><th>CLV</th></tr>
       ${gp.map(x => `<tr${x.bet ? ' style="background:rgba(255,214,10,.06)"' : ''}><td class="l">${x.lo}${x.hi ? '–' + x.hi : '+'} pts${x.bet ? ' <span class="gd" style="font-size:10px;font-weight:800">BET</span>' : ''}</td><td>${x.games.toLocaleString()}</td>
         <td>${pc(x.toward, v => v >= x.away)}</td><td style="color:var(--muted)">${Math.round(x.away * 100)}%</td><td>${cl(x.clv)}</td></tr>`).join('')}</table>
