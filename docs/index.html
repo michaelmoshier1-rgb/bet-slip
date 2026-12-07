@@ -213,7 +213,8 @@ details.day.dup{border-color:var(--green)}details.day.ddn{border-color:var(--red
 .flat{color:var(--muted)}.gd{color:var(--gold)}
 .ctv .ev{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:3px}
 .spr b.w{white-space:nowrap}
-details.day.obx{border-color:var(--aqua)}
+details.day.obx{border-color:var(--aqua)}details.day.obx>summary{align-items:center}
+.obn{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;color:var(--aqua);background:rgba(64,224,208,.12);font-variant-numeric:tabular-nums;letter-spacing:.4px;text-shadow:0 0 8px rgba(64,224,208,.35)}
 .otb{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}
 .otb th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:6px 4px 8px;white-space:nowrap}
 .otb td{padding:9px 4px;background:rgba(255,214,10,.10);border-bottom:2px solid var(--card);text-align:right;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:650}
@@ -428,7 +429,7 @@ function openBetsHTML(now) {
       <td class="omn">${w == null ? '—' : fmtOdds(w)}</td>
       <td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td></tr>`;
   }).join('');
-  return `<details class="day obx" open data-id="openbets"><summary><span>Open bets</span></summary>
+  return `<details class="day obx" open data-id="openbets"><summary><span>Open bets</span><span class="obn">${bs.length} Bet${bs.length === 1 ? '' : 's'}</span></summary>
     ${bs.length ? `<table class="otb"><colgroup><col style="width:21%"><col style="width:18%"><col style="width:32%"><col style="width:13%"><col style="width:16%"></colgroup>
       <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>CLV</th></tr>${rows}</table>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
