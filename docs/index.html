@@ -229,7 +229,7 @@ details.day.cfx>summary{align-items:center}
 .cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
 .agk{display:flex;justify-content:flex-end;gap:14px;margin-top:4px;font-size:13px;color:#fff}.agk b{font-weight:700;margin-left:3px}
 .cfl{padding:26px 10px 6px}.cfl .row.cfr{background:rgba(255,80,0,.13);border-radius:12px;padding:10px 12px;margin-bottom:8px;gap:10px}
-.cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pill .w .mol{font-size:9px;letter-spacing:.5px;opacity:1;bottom:calc(100% + 22px)}.cfl .pills{margin-left:auto}
+.cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pill{align-items:center}.pill .w.w3{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;min-width:34px}.pill .w3 .wu{color:var(--green);font-size:9.5px;font-weight:700}.pill .w3 .wd{color:var(--red);font-size:9.5px;font-weight:700}.pill .w3 .wm{font-size:12px}.cfl .pill .w.w3 .mol{bottom:calc(100% + 12px)}.cfl .pill .w .mol{font-size:9px;letter-spacing:.5px;opacity:1;bottom:calc(100% + 22px)}.cfl .pills{margin-left:auto}
 .cfl button.tk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 15px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cfl button.tk.on{border-color:var(--green);background:var(--green);color:#000}.cfl button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media (max-width:560px){.cfl{padding:26px 8px 4px}.cfl .row.cfr{padding:9px 10px;gap:8px}}
@@ -398,9 +398,30 @@ function worstPrice(b) {
   if (be == null || b.edge == null) return null;
   return amOf(be + b.edge - (b.min_clv ?? 0.005));   // Cukey models: +0.5% expected CLV; NCAAB: break-even vs the close
 }
+// min odds one point either side of the locked number: our side's no-vig chance at that number, shifted from the
+// locked line (NCAAB: bell curve on the points; NHL totals: goal counts), keeping the same expected-CLV bar
+const SDS = {ncaab: {spread: 10.5, total: 15.0}, nhl: {spread: 2.3, total: 2.2}}, DISC = new Set(['nhl', 'epl']);
+function ncdf(x) { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; }
+function nppf(p) { let lo = -8, hi = 8; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (ncdf(m) < p) lo = m; else hi = m; } return (lo + hi) / 2; }
+function poisOver(lam, L) { const k = Math.floor(L); let cdf = 0, pk = Math.exp(-lam), pmf = 0;
+  for (let i = 0; i <= k; i++) { if (i > 0) pk *= lam / i; cdf += pk; if (i === L) pmf = pk; } return pmf < 1 ? (1 - cdf) / (1 - pmf) : 0.5; }
+function poisLam(L, q) { let lo = 0.05, hi = 20; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (poisOver(m, L) < q) lo = m; else hi = m; } return (lo + hi) / 2; }
+function altWorst(b, d) {   // min odds if the number were d points higher than the one we locked (as shown on the bet)
+  const c = b.cur || [], be0 = beOf(b.price);
+  if (b.mkt === 'ml' || c[0] == null || c[1] == null || c[2] == null || be0 == null || b.edge == null) return null;
+  const pa = beOf(c[1]), pb = beOf(c[2]), qa = pa / (pa + pb), q0 = (b.side === 'home' || b.side === 'over') ? qa : 1 - qa;
+  const sd = (SDS[b.sport] || {})[b.mkt]; let q1;
+  if (b.mkt === 'total' && DISC.has(b.sport)) { const lam = poisLam(c[0], qa), qo = poisOver(lam, c[0] + d); q1 = b.side === 'over' ? qo : 1 - qo; }
+  else if (!sd) return null;
+  else if (b.mkt === 'total') q1 = ncdf(nppf(q0) + (b.side === 'over' ? -d : d) / sd);
+  else q1 = ncdf(nppf(q0) + d / sd);      // spreads: a number 1 higher (-3.5 -> -2.5, +3.5 -> +4.5) is easier for either side
+  return amOf(be0 + b.edge - (b.min_clv ?? 0.005) + (q1 - q0));
+}
 function betPills(b, first) {
   const w = worstPrice(b), lab = b.mkt === 'ml' ? (b.side === 'home' ? b.home : b.away) : b.mkt === 'total' ? `${b.side === 'over' ? 'O' : 'U'} ${b.line}` : betText(b);
-  return `<span class="pill on p"><span class="pl">${lab}</span><b>${fmtOdds(b.price)}</b>${w != null ? `<span class="w">${first ? '<i class="mol">Min odds</i>' : ''}${fmtOdds(w)}</span>` : ''}</span>`;
+  const up = altWorst(b, 1), dn = altWorst(b, -1), alt = up != null || dn != null;
+  return `<span class="pill on p"><span class="pl">${lab}</span><b>${fmtOdds(b.price)}</b>${w != null ? `<span class="w${alt ? ' w3' : ''}">${first ? '<i class="mol">Min odds</i>' : ''}${alt ? `<span class="wu">${up == null ? '—' : fmtOdds(up)}</span>` : ''}<span class="wm">${fmtOdds(w)}</span>${alt ? `<span class="wd">${dn == null ? '—' : fmtOdds(dn)}</span>` : ''}</span>` : ''}</span>`;
 }
 function slotBody(items) {   // one line per bet; a game with two bets shows its matchup on both
   const MO = {spread: 0, ml: 1, total: 2};
