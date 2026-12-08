@@ -249,6 +249,9 @@ details.day.cfx.cfp{border-color:var(--gold)}details.day.cfx.cfa{border-color:va
 
 .bl5 th:nth-child(1){width:22%}.bl5 th:nth-child(2){width:40%}.bl5 th:nth-child(3){width:13%}.bl5 th:nth-child(4){width:12%}.bl5 th:nth-child(5){width:13%}
 .blt td.bet .bt{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.blt.rtt{table-layout:fixed;width:100%;font-size:12px;font-variant-numeric:tabular-nums}.blt.rtt th{width:auto!important}
+.blt.rtt th,.blt.rtt td{padding:8px 2px}.blt.rtt th:first-child,.blt.rtt td:first-child{padding-left:2px}.blt.rtt th:last-child,.blt.rtt td:last-child{padding-right:4px}
+.blt.rtt td.bet{overflow:hidden;text-overflow:ellipsis}.blt.rtt .lg{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 .mst{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;border-radius:6px;padding:3px 8px}
 .mst.active{background:rgba(0,200,5,.15);color:var(--green)}.mst.trend{background:rgba(255,214,10,.14);color:var(--gold)}.mst.off{background:var(--card2);color:var(--muted)}.mst.early{background:rgba(110,168,254,.13);color:#6ea8fe}
 details.mdl{margin-bottom:3px;border-radius:10px}details.mdl>summary{height:27px;box-sizing:border-box;padding:0 11px;gap:7px}.mnm{color:var(--text);font-size:12px;font-weight:650;white-space:nowrap}.mstk{display:flex;flex-direction:column;align-items:stretch;gap:1px}.mstk .mst{text-align:center}details.mdl .mst{font-size:7.5px;padding:0 5px;line-height:11px;border-radius:3px;letter-spacing:.4px}details.mdl .t.mnm{font-size:11px;font-weight:650;color:var(--text);line-height:1}details.mdl .chev{font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;height:100%;width:10px}
@@ -678,22 +681,23 @@ function hookTiming(r) {
   document.querySelectorAll('details.tdet').forEach(d => d.addEventListener('toggle', () => d.open ? TOPEN.add(d.dataset.id) : TOPEN.delete(d.dataset.id)));
 }
 const ROPEN = new Set();
-function ratingsBody(k, rows, L) {
-  if (TENNIS.has(k)) return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Player</th><th>Pts</th><th>Hard</th><th>Clay</th><th>Grass</th><th>Elo</th><th>M</th></tr>` +
-      rows.map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${r.name || r.abbr}</td>
-        <td class="${cls(r.dom)}" style="font-weight:700">${sgnP(r.dom * 100, 1)}%</td><td>${sgnP(r.hard * 100, 1)}</td><td>${sgnP(r.clay * 100, 1)}</td><td>${sgnP(r.grass * 100, 1)}</td>
-        <td class="gd">${r.elo}</td><td style="color:var(--muted)">${r.games}</td></tr>`).join('') + '</table></div>'
-      : '<div class="empty">Fills in once the backfill runs.</div>');
-  if (k === 'nhl') return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>Net</th><th>Off</th><th>Def</th><th>SF</th><th>SA</th><th>Elo</th><th>Form</th></tr>` +
-      rows.slice().sort((a, b) => b.net - a.net).map((r, i) => `<tr><td class="l" style="color:var(--muted)">${i + 1}</td><td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.games} games</span></td>
+function ratingsBody(k, rows, L) {   // sized to fit an iPhone with no sideways scrolling
+  const tbl = (cols, head, body) => `<table class="blt rtt"><colgroup>${cols.map(w => `<col style="width:${w}%">`).join('')}</colgroup><tr>${head}</tr>${body}</table>`;
+  const rk = v => `<td class="l" style="color:var(--muted)">${v}</td>`;
+  if (TENNIS.has(k)) return rows.length ? tbl([9, 39, 14, 12, 12, 14], '<th class="l">#</th><th class="l">Player</th><th>Pts</th><th>Hard</th><th>Clay</th><th>Elo</th>',
+      rows.map((r, i) => `<tr>${rk(i + 1)}<td class="l bet">${r.name || r.abbr}<span class="tm2">${r.games} matches</span></td>
+        <td class="${cls(r.dom)}" style="font-weight:700">${sgnP(r.dom * 100, 1)}</td><td>${sgnP(r.hard * 100, 1)}</td><td>${sgnP(r.clay * 100, 1)}</td><td class="gd">${r.elo}</td></tr>`).join(''))
+      : '<div class="empty">Fills in once the backfill runs.</div>';
+  if (k === 'nhl') return rows.length ? tbl([9, 27, 15, 13, 13, 12, 11], '<th class="l">#</th><th class="l">Team</th><th>Net</th><th>Off</th><th>Def</th><th>Form</th><th>Elo</th>',
+      rows.slice().sort((a, b) => b.net - a.net).map((r, i) => `<tr>${rk(i + 1)}<td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.games} games</span></td>
         <td class="${cls(r.net)}" style="font-weight:700">${sgnP(r.net, 2)}</td><td>${sgnP(r.off, 2)}</td><td>${sgnP(r.deff, 2)}</td>
-        <td>${r.adj_o != null ? r.adj_o.toFixed(1) : '—'}</td><td>${r.adj_d != null ? r.adj_d.toFixed(1) : '—'}</td><td class="gd">${r.elo}</td><td class="${cls(r.form)}">${sgnP(r.form, 2)}</td></tr>`).join('') + '</table></div>'
-      : '<div class="empty">No NHL ratings yet.</div>');
-  return (rows.length ? `<div style="overflow-x:auto;margin:0 -4px"><table class="blt tt"><tr><th class="l">#</th><th class="l">Team</th><th>EM</th><th>AdjO</th><th>AdjD</th><th>Tempo</th><th>Luck</th><th>SOS</th><th>HCA</th><th>Elo</th></tr>` +
-      rows.slice(0, 365).map(r => `<tr><td class="l" style="color:var(--muted)">${r.rk}</td><td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.w}-${r.l}</span></td>
-        <td class="${cls(r.adj_em)}" style="font-weight:700">${sgnP(r.adj_em, 1)}</td><td>${r.adj_o.toFixed(1)}</td><td>${r.adj_d.toFixed(1)}</td><td>${r.tempo}</td>
-        <td class="${cls(r.luck)}">${sgnP(r.luck, 3)}</td><td>${sgnP(r.sos, 1)}</td><td>${r.hca.toFixed(1)}</td><td class="gd">${r.elo}</td></tr>`).join('') + '</table></div>'
-      : '<div class="empty">Fills in once games are graded.</div>');
+        <td class="${cls(r.form)}">${sgnP(r.form, 2)}</td><td class="gd">${r.elo}</td></tr>`).join(''))
+      : '<div class="empty">No NHL ratings yet.</div>';
+  return rows.length ? tbl([9, 26, 14, 13, 13, 12, 13], '<th class="l">#</th><th class="l">Team</th><th>EM</th><th>AdjO</th><th>AdjD</th><th>Pace</th><th>SOS</th>',
+      rows.slice(0, 365).map(r => `<tr>${rk(r.rk)}<td class="l bet">${logo(r.logo)}${r.abbr || r.name}<span class="tm2">${r.w}-${r.l}</span></td>
+        <td class="${cls(r.adj_em)}" style="font-weight:700">${sgnP(r.adj_em, 1)}</td><td>${r.adj_o.toFixed(1)}</td><td>${r.adj_d.toFixed(1)}</td><td>${Math.round(r.tempo * 10) / 10}</td>
+        <td class="${cls(r.sos)}">${sgnP(r.sos, 1)}</td></tr>`).join(''))
+      : '<div class="empty">Fills in once games are graded.</div>';
 }
 function renderRatings(m) {
   let T = D.teams || {}; const L = D.league || {};
