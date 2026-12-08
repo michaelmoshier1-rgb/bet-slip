@@ -302,7 +302,7 @@ const REPO = 'michaelmoshier1-rgb/cukey';
 const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'https://michaelmoshier1-rgb.github.io/cukey/slip.json'];   // repo copy first: current even when Pages publishing fails
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
-const SPORT_KEYS = ['ncaab', 'nhl', 'atpc', 'wtac'];
+const SPORT_KEYS = ['ncaab', 'nhl'];
 const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA', atpc: 'Challenger', wtac: 'WTA 125'};
 const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
@@ -335,7 +335,7 @@ const lbl = k => SPORT_LABEL[k] || k.toUpperCase();
 const TENNIS = new Set(['atpc', 'wtac']);
 const mkLbl = k => { const [sp, mk] = String(k).split('|'); if (mk && TENNIS.has(sp)) return lbl(sp);
   return mk ? `${lbl(sp)} ${mk === 'spread' ? 'Spreads' : mk === 'total' ? 'Totals' : 'ML'}` : k === 'spread' ? 'Spreads' : k === 'total' ? 'Totals' : lbl(k); };
-const GROUPS = ['ncaab|spread', 'ncaab|total', 'nhl|total', 'atpc|ml', 'wtac|ml'];
+const GROUPS = ['ncaab|spread', 'ncaab|total', 'nhl|total'];
 const betKind = b => TENNIS.has(b.sport) ? lbl(b.sport) : `${lbl(b.sport)} ${b.mkt === 'spread' ? 'Spread' : b.mkt === 'total' ? 'Total' : 'ML'}`;
 const gk = b => b.sport + '|' + b.mkt;
 const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : '';
@@ -733,8 +733,7 @@ function renderRatings(m) {
   let T = D.teams || {}; const L = D.league || {};
   if (Array.isArray(T)) T = {ncaab: T};
   T = {...T, nhl: (T.nhl || []).filter(r => (r.games || 0) >= 10)};   // drops exhibition / all-star sides
-  T = {...T, atpc: (T.atpc || []).filter(r => (r.games || 0) >= 10), wtac: (T.wtac || []).filter(r => (r.games || 0) >= 10)};
-  const list = [['ncaab', 'NCAAB Ratings'], ['nhl', 'NHL Ratings'], ['atpc', 'Challenger Ratings'], ['wtac', 'WTA 125 Ratings']].filter(([k]) => (T[k] || []).length);
+  const list = [['ncaab', 'NCAAB Ratings'], ['nhl', 'NHL Ratings']].filter(([k]) => (T[k] || []).length);
   m.innerHTML = '<div style="height:8px"></div>' + list.map(([k, name]) => `<details class="slot mdl" data-id="${k}" ${ROPEN.has(k) ? 'open' : ''}>
       <summary><span class="t mnm">${name}</span><span class="s"></span><span class="mlk">${T[k].length} ${TENNIS.has(k) ? 'players' : 'teams'}</span><span class="chev">›</span></summary>
       <div class="body" data-b="${k}"></div></details>`).join('') + (list.length ? '' : '<div class="panel"><div class="empty">No ratings yet.</div></div>');
