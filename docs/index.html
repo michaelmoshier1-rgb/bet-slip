@@ -349,7 +349,7 @@ function betText(b) {
 }
 function combined() {
   return ((D_ && D_.bets) || []).map(b => ({...b, src: 'o', start_et: b.start, text: betText(b),
-    tag: betKind(b), tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
+    tag: lbl(b.sport), tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
 }
 
 // ---- lock times: every bet locks at its sport's lock time before tip (15-min grid) ----
