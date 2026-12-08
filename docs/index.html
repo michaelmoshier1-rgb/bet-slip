@@ -582,7 +582,7 @@ function confPanel(r) {
   return `<div class="panel mpan"><div class="mhd"><div><div class="mtt">Model confidence</div><div class="msb">${(E.clv_n || 0).toLocaleString()} bets</div></div>
       <div style="text-align:right"><div class="mbig" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}${arr ? ` <span style="font-size:20px">${arr}</span>` : ''}</div>
       <div class="msb">CLV <span class="${cls(E.clv)}" style="font-weight:700">${E.clv == null ? '—' : sgn(E.clv * 100, 2) + '%'}</span></div></div></div>
-    <div class="msb" style="margin:-2px 0 6px">From the bets this model has locked and the closing lines we saw them run into: ${(E.clv_n || 0).toLocaleString()} closed${E.open ? `, ${E.open} still open` : ''}. Locks any time a line clears ${r.md.rule_text || 'our edge'} (8 AM to midnight). No backtests.</div>
+    
     <div id="cf-${r.sp}-${r.mk}"></div>
     ${pj ? `<div class="mft"><span style="color:#6ea8fe">Next 30 days</span> <b class="${cls(pj.mu)}">${sgnP(pj.mu, 1)}u</b><br>Range <b class="up">${sgnP(pj.hi, 0)}u</b> to <b class="down">${sgnP(pj.lo, 0)}u</b></div>`
       : `<div class="mft" style="color:var(--muted)">Projection starts once the model has graded test bets.</div>`}</div>`;
@@ -633,7 +633,7 @@ function agreePanel(r) {   // every matchup with a line since tracking began, be
       <div class="msb">trust vs market · strength <span style="color:${confCol(sp)};font-weight:700">${sp == null ? '—' : Math.round(sp * 100) + '%'}</span></div></div></div>
     <table class="agt ag6"><colgroup><col style="width:30%"><col style="width:13%"><col style="width:14%"><col style="width:17%"><col style="width:12%"><col style="width:14%"></colgroup><tr><th class="l">Model</th><th>Games</th><th>Toward</th><th>Move${A.unit === 'pts' ? ' (pts)' : ''}</th><th>Trust</th><th>CLV</th></tr>
       ${row(mkLbl(r.sp + '|' + r.mk), A)}${bands}</table>
-    <div class="legend2">Every matchup with a line since tracking began, bet or not${A.pending ? ` (${A.pending} more waiting on a close)` : ''}: our call at the first line we saw, then where that line closed. <b>Trust</b> = how much of our ${r.sp === 'ncaab' ? 'gap to the market' : 'predicted move'} the line actually travelled toward us: the weight our number deserves against the market's (0% = the market ignores us, 100% = it moves all the way to our number). <b>Strength</b> = how sure we are that move is real, not luck. Toward = of the lines that moved, how often they moved our way. Move = average move toward our side${A.unit === 'pts' ? ' in points' : ' in win-% points'}. CLV = if every call had been bet at the open (vig included). Rows below split the games by ${r.sp === 'ncaab' ? 'how far our number was from the opener' : 'the expected CLV the model gave the opener'}.</div></div>`;
+    </div>`;
 }
 // lock-time chart: every 15 minutes from the open and back from tip, rated by the CLV it would have got
 const TOPEN = new Set();
