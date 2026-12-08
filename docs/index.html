@@ -227,6 +227,7 @@ details.day.obx{border-color:var(--aqua)}details.day.obx>summary{align-items:cen
 details.cfx .otb tr td{background:rgba(255,80,0,.13)}details.cfx .otb tr.tkn td{background:rgba(0,200,5,.13)}details.cfx .otb tr:first-child th{background:none}
 details.day.cfx>summary{align-items:center}
 .cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.cdir{font-size:.55em;margin-right:5px;vertical-align:.18em}
 .agk{display:flex;justify-content:flex-end;gap:14px;margin-top:4px;font-size:13px;color:#fff}.agk b{font-weight:700;margin-left:3px}
 .cfl{padding:26px 10px 6px}.cfl .row.cfr{background:rgba(255,80,0,.13);border-radius:12px;padding:10px 12px;margin-bottom:8px;gap:10px}
 .cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pill{align-items:center}.pill .w.w3{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;min-width:34px}.pill .w3 .wu{color:var(--green);font-size:9.5px;font-weight:700}.pill .w3 .wd{color:var(--red);font-size:9.5px;font-weight:700}.pill .w3 .wm{font-size:12px}.cfl .pill .w.w3 .mol{bottom:calc(100% + 12px)}.cfl .pill .w .mol{font-size:9px;letter-spacing:.5px;opacity:1;bottom:calc(100% + 22px)}.cfl .pills{margin-left:auto}
@@ -933,7 +934,10 @@ function drawClvTodayCombined(D) {
     pn.style.borderColor = v == null ? '' : v > 0 ? 'var(--green)' : v < 0 ? 'var(--red)' : '#fff'; }
   if (!P_.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once today's bets have a price to compare against.</div>`; tv.textContent = ''; ts.textContent = ''; return; }
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
-  const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${sgn(p.avg * 100, 2)}%</span>${p.xp == null ? '' : `<span class="ev3"><span class="evl">EXP PROFIT</span><span style="color:${col(p.xp)}">${sgnP(p.xp, 2)}u</span></span>`}`;
+  const dir = p => { const i = P_.indexOf(p), q = i > 0 ? P_[i - 1] : null;   // which way CLV moved since the point before
+    if (!q) return ''; const d = Math.round(p.avg * 10000) - Math.round(q.avg * 10000);
+    return `<span class="cdir">${d > 0 ? '▲' : d < 0 ? '▼' : '▬'}</span>`; };
+  const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${dir(p)}${sgn(p.avg * 100, 2)}%</span>${p.xp == null ? '' : `<span class="ev3"><span class="evl">EXP PROFIT</span><span style="color:${col(p.xp)}">${sgnP(p.xp, 2)}u</span></span>`}`;
     ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed</span>`; };
   const SO = [], SP = [];
   const W = el.clientWidth || 600, H = 160, L = 40, R = 10, T = 10, B = 22;
