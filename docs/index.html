@@ -227,6 +227,11 @@ details.day.obx{border-color:var(--aqua)}details.day.obx>summary{align-items:cen
 details.cfx .otb tr td{background:rgba(255,80,0,.13)}details.cfx .otb tr.tkn td{background:rgba(0,200,5,.13)}details.cfx .otb tr:first-child th{background:none}
 details.day.cfx>summary{align-items:center}
 .cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+.cfl{padding:16px 10px 6px}.cfl .row.cfr{background:rgba(255,80,0,.13);border-radius:12px;padding:10px 12px;margin-bottom:8px;gap:10px}
+.cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pills{margin-left:auto}
+.cfl button.tk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 15px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cfl button.tk.on{border-color:var(--green);background:var(--green);color:#000}.cfl button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+@media (max-width:560px){.cfl{padding:16px 8px 4px}.cfl .row.cfr{padding:9px 10px;gap:8px}}
 details.day.cfx.cfp{border-color:var(--gold)}details.day.cfx.cfa{border-color:var(--green)}details.day.cfx.cfa .cfn{color:var(--green)}
 .otb button.tk{width:24px;height:24px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 14px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
 .otb button.tk.on{border-color:var(--green);background:var(--green);color:#000}
@@ -451,15 +456,17 @@ function openBetsHTML(now) {
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
 }
-function confirmedHTML(now) {   // same bets as Open bets, newest lock first, with a Taken checkmark per row
+function confirmedHTML(now) {   // every open bet as a card (matchup, time, bet, price, min odds) with a Taken check; newest lock first
   const bs = pendingBets().sort((a, b) => (b.locked_at || '').localeCompare(a.locked_at || '') || (a.start || '').localeCompare(b.start || ''));
   const nt = bs.filter(b => TAKEN[b.key]).length;
-  const rows = bs.map(b => { const t = !!TAKEN[b.key];
-    return `<tr class="${t ? 'tkn' : ''}">${betCells(b, now)}<td><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></td></tr>`; }).join('');
+  const cards = bs.map((b, i) => { const t = !!TAKEN[b.key];
+    const mu = `${logo(b.away_logo)}<b>${b.away}</b><span class="at">@</span>${logo(b.home_logo)}<b>${b.home}</b>`;
+    const d = new Date(b.start), when = `${d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(b.start)}`;
+    return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}</span></span>
+      <span class="pills">${betPills(b, i === 0)}</span><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
   const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
   return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfn">${nt}/${bs.length}</span></summary>
-    ${bs.length ? `<table class="otb">${COLS}
-      <tr><th class="l">Tip</th><th class="l">Matchup</th><th class="l">Bet</th><th>Min</th><th>Taken</th></tr>${rows}</table>`
+    ${bs.length ? `<div class="cfl">${cards}</div>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
 }
