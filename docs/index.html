@@ -596,7 +596,7 @@ function renderModel(m) {
     return `<details class="slot mdl" data-id="${id}" ${OPENM.has(id) ? 'open' : ''}>
       <summary><span class="t mnm">${mkLbl(r.sp + '|' + r.mk)}</span>
         <span class="mstk"><span class="mst ${r.st[0]}">${r.st[1]}</span>${r.st[0] === 'trend' ? (['Learning','Quiet','Early'].includes(r.md.status) ? '<span class="mst early">Too early</span>' : '<span class="mst off">Inactive</span>') : ''}</span><span class="s"></span>
-        <span class="mlk">${r.md.lock_label || 'Locks on edge'}</span><span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary>
+        <span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary>
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
