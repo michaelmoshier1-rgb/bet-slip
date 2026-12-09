@@ -272,7 +272,7 @@ details.mdl[open]{border-color:#3a3a3e}details.mdl .body{padding:0 10px 10px}
 .mft{font-size:13px;margin-top:6px;line-height:1.6}
 .agt{width:100%;border-collapse:collapse;font-size:13px}.agt th{color:var(--muted);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
 .agt td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}.agt th.l,.agt td.l{text-align:left}.agt tr:last-child td{border-bottom:0}
-.agt.ag6{font-size:13px;table-layout:fixed;font-variant-numeric:tabular-nums}.agt.ag6 th,.agt.ag6 td{padding:9px 0 9px 4px;white-space:nowrap;overflow:hidden;text-overflow:clip}.agt.ag6 th{font-size:11px;letter-spacing:.02em}.agt.ag6 th.l,.agt.ag6 td.l{padding-left:0;white-space:normal;line-height:1.25}
+.agt.ag6{font-size:12px;table-layout:fixed;font-variant-numeric:tabular-nums}.agt.ag6 th,.agt.ag6 td{padding:9px 0 9px 4px;white-space:nowrap;overflow:hidden;text-overflow:clip}.agt.ag6 th{font-size:11px;letter-spacing:.02em}.agt.ag6 th.l,.agt.ag6 td.l{padding-left:0;white-space:normal;line-height:1.25}
 .tchip{background:rgba(0,200,5,.15);color:var(--green);font-weight:800;border-radius:999px;padding:3px 9px}
 .tdet>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:650;padding:8px 2px;border-top:1px solid var(--line)}
 .tdet>summary::-webkit-details-marker{display:none}.tdet .chev{color:var(--muted);transition:transform .15s}.tdet[open] .chev{transform:rotate(90deg)}
@@ -670,8 +670,8 @@ function agreeScore(A) {   // 0-10: how much to rely on the model vs the market,
 function agreePanel(r) {   // every matchup with a line since tracking began, bet or not: does the opening line move toward our model?
   const A = r.E.agree || {}, u = A.unit === 'pts' ? ' pts' : '%', nil = '<span style="color:var(--muted)">—</span>';
   const pc = v => v == null ? nil : `<span class="${v >= .5 ? 'up' : 'down'}">${Math.round(v * 100)}%</span>`;
-  const mv = v => v == null ? nil : `<span class="${cls(v)}">${sgnP(v, 2)}${A.unit === 'pts' ? '' : '%'}</span>`;
-  const cl = v => v == null ? nil : `<span class="${cls(v)}">${sgn(v * 100, 1)}%</span>`;
+  const mv = v => v == null ? nil : `<span class="${cls(v)}">${sgnP(v, A.unit === 'pts' ? 1 : 0)}${A.unit === 'pts' ? '' : '%'}</span>`;
+  const cl = v => v == null ? nil : `<span class="${cls(v)}">${sgn(v * 100, Math.abs(v) >= 0.1 ? 0 : 1)}%</span>`;
   const tr = v => v == null ? nil : `<span style="color:${v > 0 ? '#6ea8fe' : 'var(--muted)'}">${Math.round(v * 100)}%</span>`;
   const row = (lab, x) => `<tr><td class="l">${lab}</td><td>${(x.games || 0).toLocaleString()}</td><td>${pc(x.toward)}</td><td>${mv(x.move)}</td><td>${tr(x.trust)}</td><td>${cl(x.clv)}</td></tr>`;
   const bands = (A.bands || []).map(b => { const z = /bet zone/.test(b.label);   // the band we actually bet: gold
