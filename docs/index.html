@@ -228,6 +228,14 @@ details.cfx .otb tr td{background:rgba(255,80,0,.13)}details.cfx .otb tr.tkn td{
 details.day.cfx>summary{align-items:center}
 .cfn{font-size:13px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
 .cdir{font-size:.55em;margin-right:5px;vertical-align:.18em}
+.adr{padding:8px 0;border-top:1px solid var(--line)}.adr:first-of-type{border-top:0}
+.adh{font-size:13.5px;font-weight:700}.adh b{color:var(--gold)}.adw{color:var(--muted);font-weight:500;font-size:12px}
+.adst{display:inline-block;font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;margin-right:7px;background:var(--card2);color:var(--muted);vertical-align:1px}
+.adst.on{background:rgba(0,200,5,.15);color:var(--green)}
+.ads{color:var(--muted);font-size:12px;line-height:1.45;margin-top:3px}.ads b{color:#fff}
+.adpg{height:4px;border-radius:2px;background:var(--card2);margin-top:6px;overflow:hidden}.adpg i{display:block;height:100%;background:#6ea8fe}
+.adpn{color:var(--muted);font-size:10.5px;margin-top:3px}
+.adlh{color:var(--muted);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:8px}.adl{font-size:12px;color:#fff;margin-top:3px}
 .agk{display:flex;justify-content:flex-end;gap:14px;margin-top:4px;font-size:13px;color:#fff}.agk b{font-weight:700;margin-left:3px}
 .cfl{padding:26px 10px 6px}.cfl .row.cfr{background:rgba(255,80,0,.13);border-radius:12px;padding:10px 12px;margin-bottom:8px;gap:10px}
 .cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pill{align-items:center}.pill .w.w3{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;min-width:34px}.pill .w3 .wu{color:var(--green);font-size:9.5px;font-weight:700}.pill .w3 .wd{color:var(--red);font-size:9.5px;font-weight:700}.pill .w3 .wm{font-size:12px}.cfl .pill .w.w3 .mol{bottom:calc(100% + 12px)}.cfl .pill .w .mol{font-size:9px;letter-spacing:.5px;opacity:1;bottom:calc(100% + 22px)}.cfl .pills{margin-left:auto}
@@ -488,7 +496,7 @@ function confirmedHTML(now) {   // every open bet as a card (matchup, time, bet,
   const cards = bs.map((b, i) => { const t = !!TAKEN[b.key];
     const mu = `${logo(b.away_logo)}<b>${b.away}</b><span class="at">@</span>${logo(b.home_logo)}<b>${b.home}</b>`;
     const d = new Date(b.start), when = `${d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(b.start)}`;
-    return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}</span></span>
+    return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}${b.units && b.units !== 1 ? ` · <b class="gd">${b.units}u</b>` : ''}</span></span>
       <span class="pills">${betPills(b, i === 0)}</span><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
   const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
   return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfn">${nt}/${bs.length}</span></summary>
@@ -592,7 +600,7 @@ function renderModel(m) {
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
-    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + agreePanel(r); drawConf(r); };
+    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + agreePanel(r) + adaptPanel(r); drawConf(r); };
   m.querySelectorAll('details.mdl').forEach(d => {
     if (d.open) fill(d);
     d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(d); } else OPENM.delete(d.dataset.id); });
@@ -675,6 +683,26 @@ function agreePanel(r) {   // every matchup with a line since tracking began, be
     <table class="agt ag6"><colgroup><col style="width:30%"><col style="width:13%"><col style="width:15%"><col style="width:14%"><col style="width:13%"><col style="width:15%"></colgroup><tr><th class="l">Model</th><th>Games</th><th>Toward</th><th>Move</th><th>Trust</th><th>CLV</th></tr>
       ${row(mkLbl(r.sp + '|' + r.mk), A)}${bands}</table>
     </div>`;
+}
+function adaptPanel(r) {   // the model adjusting itself from market agreement, once each change has enough games behind it
+  const A = r.md.adapt; if (!A) return '';
+  const T = A.trust || {}, F = A.features || {}, K = A.stake || {};
+  const st = (on, txt) => `<span class="adst ${on ? 'on' : ''}">${on ? 'Active' : 'Set'}</span>${txt}`;
+  const prog = (n, need, d, nd) => n == null ? '' : `<div class="adpg"><i style="width:${Math.min(100, n / need * 100)}%"></i></div><div class="adpn">${n}/${need} games${nd ? ` · ${d}/${nd} days` : ''}</div>`;
+  const pct = v => v == null ? '—' : Math.round(v * 100) + '%';
+  const rows = [];
+  rows.push(`<div class="adr"><div class="adh">${st(T.active, `Min gap <b>${A.min_gap}</b> pts`)}${T.active ? ` <span class="adw">(rule ${T.rule_gap})</span>` : ''}</div>
+    <div class="ads">${T.active ? `${T.status} (${T.n} games, ${pct(T.live)} measured, moved part way).` : `${T.status || ''}. Market closes <b>${pct(T.live)}</b> of our gap live vs <b>${pct(T.base)}</b> in the test.`}</div>${T.active ? '' : prog(T.n, T.need, T.days, T.need_days)}</div>`);
+  const off = (A.bands || []).filter(b => b.off);
+  rows.push(`<div class="adr"><div class="adh">${st(off.length > 0, `Bet zone cap <b>${A.max_gap}</b> pts`)}</div>
+    <div class="ads">${off.length ? 'Stopped: ' + off.map(b => b.label).join(', ') + ' (lines moved away from us).' : 'Every gap band in the bet zone stays on until one is shown to move away from us (150+ games).'}</div></div>`);
+  const fa = (F.rows || []).filter(x => x.applied);
+  rows.push(`<div class="adr"><div class="adh">${st(F.active, 'Part weights')}</div>
+    <div class="ads">${F.status || ''}${F.n >= F.need ? '. ' + (F.rows || []).filter(x => x.live != null).map(x => `${x.name} ${x.live.toFixed(2)}`).join(' · ') : ''}</div>${F.active ? '' : prog(F.n, F.need)}</div>`);
+  rows.push(`<div class="adr"><div class="adh">${st(K.active, 'Bet size')}</div>
+    <div class="ads">${K.status || ''}${K.active ? '. ' + (K.table || []).map(t => `${t.gap} pts <b>${t.units}u</b>`).join(' · ') : ''}</div>${K.active ? '' : prog(K.n, K.need, K.days, K.need_days)}</div>`);
+  const lg = (A.log || []).slice(-3).reverse().map(x => `<div class="adl">${new Date(x.at).toLocaleDateString([], {month: 'short', day: 'numeric'})}: ${[x.was.min_gap !== x.now.min_gap ? `min gap ${x.was.min_gap}→${x.now.min_gap}` : '', x.was.max_gap !== x.now.max_gap ? `cap ${x.was.max_gap}→${x.now.max_gap}` : '', x.was.sized !== x.now.sized ? `sizing ${x.now.sized ? 'on' : 'off'}` : '', (x.was.mults || []).join() !== (x.now.mults || []).join() ? 'part weights changed' : ''].filter(Boolean).join(', ')}</div>`).join('');
+  return `<div class="panel mpan"><div class="mtt" style="margin-bottom:6px">Adaptive</div>${rows.join('')}${lg ? `<div class="adlh">Changes</div>${lg}` : ''}</div>`;
 }
 // lock-time chart: every 15 minutes from the open and back from tip, rated by the CLV it would have got
 const TOPEN = new Set();
@@ -869,7 +897,7 @@ function renderLog(m, D) {
         <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : '—'}</span></td></tr>`).join('')}
+        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units && b.units !== 1 ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
       </table></details>`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
