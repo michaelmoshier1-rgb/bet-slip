@@ -343,7 +343,7 @@ const lbl = k => SPORT_LABEL[k] || k.toUpperCase();
 const TENNIS = new Set(['atpc', 'wtac']);
 const mkLbl = k => { const [sp, mk] = String(k).split('|'); if (mk && TENNIS.has(sp)) return lbl(sp);
   return mk ? `${lbl(sp)} ${mk === 'spread' ? 'Spreads' : mk === 'total' ? 'Totals' : 'ML'}` : k === 'spread' ? 'Spreads' : k === 'total' ? 'Totals' : lbl(k); };
-const GROUPS = ['ncaab|spread', 'ncaab|total', 'nhl|total'];
+let GROUPS = ['ncaab|spread'];   // replaced on load by the live markets (the rest are tracked only)
 const betKind = b => TENNIS.has(b.sport) ? lbl(b.sport) : `${lbl(b.sport)} ${b.mkt === 'spread' ? 'Spread' : b.mkt === 'total' ? 'Total' : 'ML'}`;
 const gk = b => b.sport + '|' + b.mkt;
 const logo = u => u ? `<img class="lg" src="${u}" alt="" loading="lazy" onerror="this.remove()">` : '';
@@ -577,12 +577,33 @@ const lockTxt = (sp, cp) => {
 };
 const confCol = p => p == null ? 'var(--muted)' : p >= .6 ? 'var(--green)' : p >= .5 ? 'var(--muted)' : 'var(--red)';
 function modelState(sp, md) {
+  if (md.tracking) return ['early', 'Tracking'];
   if (md.live || md.live_cukey) return ['active', 'Live'];
   const E = md.eval || {}, held = (D.hold || {})[sp];
   if (!held && ['Medium', 'High', 'Proven'].includes(md.status)) return ['active', 'Active'];
   if ((E.clv || 0) > 0 && (E.p || 0) >= .6) return ['trend', 'Trending'];
   if (['Learning', 'Quiet', 'Early'].includes(md.status) || E.p == null) return ['early', 'Too early'];   // not enough tested bets to judge yet
   return ['off', 'Inactive'];
+}
+function trackPanel(r) {   // paused market: the bets it would have locked, graded at 1u (not on Plays / Results)
+  const T = (D.tracking || []).filter(b => b.sport === r.sp && b.mkt === r.mk);
+  const g = T.filter(b => ['win', 'loss', 'push'].includes(b.result)), w = g.filter(b => b.result === 'win').length, l = g.filter(b => b.result === 'loss').length;
+  const u = g.reduce((a, b) => a + (b.profit || 0), 0), c = T.filter(b => b.clv != null), clv = c.length ? c.reduce((a, b) => a + b.clv, 0) / c.length : null;
+  const beat = c.length ? Math.round(c.filter(b => b.clv > 0).length / c.length * 100) : null;
+  const row = b => { const what = b.mkt === 'total' ? `${b.side === 'over' ? 'O' : 'U'} ${b.line}` : `${b.side === 'home' ? b.home : b.away} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
+    const cv = b.close_final ? b.clv : b.live_clv;
+    return `<tr><td class="l" style="padding:6px 0">${new Date(b.start).toLocaleDateString([], {month: 'short', day: 'numeric'})} <span style="color:var(--muted)">${b.game}</span></td><td class="l">${what} <span style="color:var(--muted)">${fmtOdds(b.price)}</span></td>
+      <td style="text-align:right" class="${cv == null ? '' : cv >= 0 ? 'up' : 'down'}">${cv == null ? '—' : sgn(cv * 100, 1) + '%'}</td><td style="text-align:right;color:${b.result === 'win' ? 'var(--green)' : b.result === 'loss' ? 'var(--red)' : 'var(--muted)'}">${b.result === 'pending' ? '—' : b.result.toUpperCase()}</td></tr>`; };
+  return `<div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:baseline">Tracking only <span style="font-size:13px;color:var(--muted)">${w}-${l} · <span class="${cls(u)}">${sgnP(u, 2)}u</span> · CLV <span class="${cls(clv)}">${clv == null ? '—' : sgn(clv * 100, 2) + '%'}</span>${beat == null ? '' : ` · beat close ${beat}%`}</span></h3>
+    <div class="sub2">Paused: no alerts, not on Plays or Results. It still marks the bets it would have locked (at 1u) and grades them, so you can see if it earns its way back.</div>
+    ${T.length ? `<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">${T.slice(0, 40).map(row).join('')}</table></div>` : '<div class="empty">No tracked bets yet.</div>'}</div>`;
+}
+function sizePanel(r) {    // live market: units by gap
+  const U = D.spread_units;
+  if (!U || r.mk !== 'spread') return '';
+  const bands = U.map(([lo, u], i) => [lo, i ? U[i - 1][0] : null, u]).reverse();
+  return `<div class="panel"><h3>Bet size</h3><div class="sub2">Units by our gap to the line, from the walk-forward test (CLV climbs with the gap: 3.5-4 pts about 0%, 5-6 +1.9%, 6-8 +4.1%, 8+ +7.2%). About quarter-Kelly with 1u = 1% of bankroll.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${bands.map(([lo, hi, u]) => `<div style="flex:1;min-width:84px;background:var(--card2);border-radius:10px;padding:8px 10px"><div style="color:var(--muted);font-size:11.5px">${lo ? lo : 3.5}${hi ? '–' + hi : '+'} pts</div><div style="font-size:18px;font-weight:800;color:var(--gold)">${u}u</div></div>`).join('')}</div></div>`;
 }
 function renderModel(m) {
   const rows = [];
@@ -600,7 +621,7 @@ function renderModel(m) {
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
-    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + agreePanel(r) + adaptPanel(r); drawConf(r); };
+    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + (r.md.tracking ? trackPanel(r) : sizePanel(r)) + agreePanel(r) + adaptPanel(r); drawConf(r); };
   m.querySelectorAll('details.mdl').forEach(d => {
     if (d.open) fill(d);
     d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(d); } else OPENM.delete(d.dataset.id); });
@@ -1311,6 +1332,7 @@ async function load() {
   const d = await getJ();
   if (!d) { document.getElementById('main').innerHTML = '<div class="err">Couldn\'t load Bet Slip. Pull to refresh.</div>'; return; }
   D_ = d; D = d;
+  if (Array.isArray(d.live_markets) && d.live_markets.length) GROUPS = d.live_markets;
   render();
 }
 load();
