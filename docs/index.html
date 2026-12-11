@@ -983,8 +983,8 @@ function drawClvTodayCombined(D) {
   if (!P_.length) { el.innerHTML = `<div class="empty" style="padding:18px 0;text-align:center">Starts once today's bets have a price to compare against.</div>`; tv.textContent = ''; ts.textContent = ''; return; }
   const last = P_[P_.length - 1], col = v => v >= 0 ? 'var(--green)' : 'var(--red)';
   const dir = p => { const i = P_.indexOf(p), q = i > 0 ? P_[i - 1] : null;   // which way CLV moved since the point before
-    if (!q) return ''; const d = Math.round(p.avg * 10000) - Math.round(q.avg * 10000);
-    return `<span class="cdir">${d > 0 ? '▲' : d < 0 ? '▼' : '▬'}</span>`; };
+    const d = q ? Math.round(p.avg * 10000) - Math.round(q.avg * 10000) : 0;   // no change (or first point): arrow right
+    return `<span class="cdir">${d > 0 ? '▲' : d < 0 ? '▼' : '▶'}</span>`; };
   const setV = p => { tv.innerHTML = `<span style="color:${col(p.avg)}">${dir(p)}${sgn(p.avg * 100, 2)}%</span>${p.xp == null ? '' : `<span class="ev3"><span class="evl">EXP PROFIT</span><span style="color:${col(p.xp)}">${sgnP(p.xp, 2)}u</span></span>`}`;
     ts.innerHTML = `<span style="color:${col(p.avg)}">${new Date(p.ms).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})} · ${p.n} bets · ${p.final} closed</span>`; };
   const SO = [], SP = [];
