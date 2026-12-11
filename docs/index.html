@@ -496,7 +496,7 @@ function confirmedHTML(now) {   // every open bet as a card (matchup, time, bet,
   const cards = bs.map((b, i) => { const t = !!TAKEN[b.key];
     const mu = `${logo(b.away_logo)}<b>${b.away}</b><span class="at">@</span>${logo(b.home_logo)}<b>${b.home}</b>`;
     const d = new Date(b.start), when = `${d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(b.start)}`;
-    return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}${b.units && b.units !== 1 ? ` · <b class="gd">${b.units}u</b>` : ''}</span></span>
+    return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}${b.units ? ` · <b class="gd">${b.units}u</b>` : ''}</span></span>
       <span class="pills">${betPills(b, i === 0)}</span><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
   const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
   return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfn">${nt}/${bs.length}</span></summary>
@@ -918,7 +918,7 @@ function renderLog(m, D) {
         <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units && b.units !== 1 ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
+        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
       </table></details>`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
