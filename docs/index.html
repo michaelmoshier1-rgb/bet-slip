@@ -175,6 +175,7 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt tr.bl.r-win td:last-child::before{background:rgba(0,200,5,.10)}.blt tr.bl.r-loss td:last-child::before{background:rgba(255,80,0,.10)}
 .blt tr.bl td:last-child>span.u{position:relative;font-weight:700}
 .blt tr.bl td:last-child,.blt th:last-child{padding-right:6px}
+.blt.bl5 th:last-child,.blt.bl5 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}   /* units centered in their shaded box */
 .stk{position:absolute;top:12px;right:14px;display:flex;align-items:center;gap:3px;font-weight:800;font-size:16px;line-height:1}
 html{background:#000}
 body{--gl:0,160,25;background:linear-gradient(to bottom,rgba(var(--gl),.36) 0,rgba(var(--gl),.26) 50px,rgba(var(--gl),.14) 100px,rgba(var(--gl),.05) 125px,rgba(0,0,0,0) 142px) no-repeat,#000;background-size:100% 142px,auto}
@@ -932,7 +933,7 @@ function renderLog(m, D) {
         <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
-        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted);margin-right:9px'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
+        <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted)'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
       </table></details>`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
