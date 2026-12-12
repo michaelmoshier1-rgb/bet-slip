@@ -621,7 +621,7 @@ function renderModel(m) {
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
-    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + (r.md.tracking ? trackPanel(r) : sizePanel(r)) + agreePanel(r) + adaptPanel(r); drawConf(r); };
+    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + (r.md.tracking ? '' : sizePanel(r)) + agreePanel(r) + adaptPanel(r); drawConf(r); };
   m.querySelectorAll('details.mdl').forEach(d => {
     if (d.open) fill(d);
     d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(d); } else OPENM.delete(d.dataset.id); });
