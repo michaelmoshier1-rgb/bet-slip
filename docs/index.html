@@ -624,6 +624,7 @@ function renderModel(m) {
   const rows = [];
   D.sports.forEach(s => Object.entries(D.models[s.key] || {}).forEach(([mk, md]) => {
     if (!md || typeof md !== 'object' || !md.status) return;
+    if (s.key === 'nhl' && mk === 'total') return;   // NHL totals: paused, hidden (still tracked in the data)
     rows.push({sp: s.key, mk, md, E: md.eval || {}, st: modelState(s.key, md)});
   }));
   rows.sort((a, b) => ((b.E.p ?? -1) - (a.E.p ?? -1)) || ((b.E.clv_n || 0) - (a.E.clv_n || 0)));
