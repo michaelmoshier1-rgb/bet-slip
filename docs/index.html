@@ -457,7 +457,7 @@ const fmtBet = v => v >= 10 ? '$' + Math.round(v).toLocaleString('en-US') : '$' 
 const usd = u => u ? `<span class="pd">${fmtBet(u * unitPct() * BANK)}</span>` : '';
 function kellyLine() {   // 1u in dollars and as a share of bankroll (today's Kelly size, after any day cap)
   const p = unitPct();
-  return `<div class="kel">1u = <b>${fmtBet(p * BANK)}</b> (${+(p * 100).toFixed(2)}%)</div>`;
+  return `<div class="kel">1u = ${fmtBet(p * BANK)} (${+(p * 100).toFixed(2)}%)</div>`;
 }
 function savePick() { try { localStorage.setItem('bs2_pick', JSON.stringify(PICK)); } catch (e) {} }
 const sideLine = b => b.mkt === 'spread' ? (b.side === 'home' ? b.line : -b.line) : b.line;     // the number as shown for our side
