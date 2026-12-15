@@ -455,9 +455,9 @@ let BANK = (() => { try { return +localStorage.getItem('bs2_bank') || 1000; } ca
 const fmtBank = v => '$' + Math.round(v).toLocaleString('en-US');
 const fmtBet = v => v >= 10 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + v.toFixed(2);
 const usd = u => u ? `<span class="pd">${fmtBet(u * unitPct() * BANK)}</span>` : '';
-function kellyLine() {
-  const k = (D_ && D_.kelly) || {}, p = unitPct(), capped = k.unit_pct && p < k.unit_pct - 1e-9;
-  return `<div class="kel">1u = <b>${fmtBet(p * BANK)}</b> · ${(p * 100).toFixed(2)}% of bankroll · ${k.frac === 0.5 ? 'half' : (k.frac || 0) + 'x'} Kelly${capped ? ' · cut to keep today under ' + Math.round((k.day_cap || 0.3) * 100) + '%' : ''}</div>`;
+function kellyLine() {   // 1u in dollars and as a share of bankroll (today's Kelly size, after any day cap)
+  const p = unitPct();
+  return `<div class="kel">1u = <b>${fmtBet(p * BANK)}</b> (${+(p * 100).toFixed(2)}%)</div>`;
 }
 function savePick() { try { localStorage.setItem('bs2_pick', JSON.stringify(PICK)); } catch (e) {} }
 const sideLine = b => b.mkt === 'spread' ? (b.side === 'home' ? b.line : -b.line) : b.line;     // the number as shown for our side
