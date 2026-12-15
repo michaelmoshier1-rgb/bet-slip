@@ -240,7 +240,14 @@ details.day.cfx>summary{align-items:center}
 .agk{display:flex;justify-content:flex-end;gap:14px;margin-top:4px;font-size:13px;color:#fff}.agk b{font-weight:700;margin-left:3px}
 .cfl{padding:26px 10px 6px}.cfl .row.cfr{background:rgba(255,80,0,.13);border-radius:12px;padding:10px 12px;margin-bottom:8px;gap:10px}
 .cfl .row.cfr.tkn{background:rgba(0,200,5,.13)}.cfl .pill{align-items:center}.pill .w.w3{display:inline-flex;flex-direction:column;align-items:center;line-height:1.05;min-width:34px}.pill .w3 .wu{color:var(--green);font-size:9.5px;font-weight:700}.pill .w3 .wd{color:var(--red);font-size:9.5px;font-weight:700}.pill .w3 .wm{font-size:12px}.cfl .pill .w.w3 .mol{bottom:calc(100% + 12px)}.cfl .pill .w .mol{font-size:9px;letter-spacing:.5px;opacity:1;bottom:calc(100% + 22px)}.cfl .pills{margin-left:auto}
-.cfl button.tk{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:2px solid var(--muted);background:transparent;color:#fff;font:700 15px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.pick{display:flex;align-items:center;gap:8px;margin-left:auto;flex:0 0 auto}
+.psel{display:flex;flex-direction:column;gap:3px}
+.psel select{-webkit-appearance:none;appearance:none;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 6px center;border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 12px/1.2 inherit;padding:3px 18px 3px 7px;min-width:0;text-align:right}
+.psel select.pl2{color:var(--gold);border-color:rgba(255,214,10,.45)}
+.pu{min-width:38px;text-align:center;font-weight:800;font-size:15px;color:var(--gold);display:flex;flex-direction:column;line-height:1.05}
+.pu.z{color:var(--muted)}.pu i{font-style:normal;font-size:8.5px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.3px}
+@media (max-width:560px){.pick{gap:6px}.psel select{font-size:11.5px;padding:3px 16px 3px 6px}.pu{font-size:14px;min-width:32px}}
+.cfl button.tk{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;color:#fff;font:700 10px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cfl button.tk.on{border-color:var(--green);background:var(--green);color:#000}.cfl button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
 @media (max-width:560px){.cfl{padding:26px 8px 4px}.cfl .row.cfr{padding:9px 10px;gap:8px}}
 details.day.cfx.cfp{border-color:var(--gold)}details.day.cfx.cfa{border-color:var(--green)}details.day.cfx.cfa .cfn{color:var(--green)}
@@ -428,6 +435,30 @@ function altWorst(b, d) {   // min odds if the number were d points higher than 
   else q1 = ncdf(nppf(q0) + d / sd);      // spreads: a number 1 higher (-3.5 -> -2.5, +3.5 -> +4.5) is easier for either side
   return amOf(be0 + b.edge - (b.min_clv ?? 0.005) + (q1 - q0));
 }
+// line & price picker: units for the number you can actually get, by the same gap sizing the model locks with
+const MINGAP = {spread: 3.5, total: 4.0}, MAXGAP = {spread: 12, total: 15};
+let PICK = (() => { try { return JSON.parse(localStorage.getItem('bs2_pick') || '{}'); } catch (e) { return {}; } })();
+function savePick() { try { localStorage.setItem('bs2_pick', JSON.stringify(PICK)); } catch (e) {} }
+const sideLine = b => b.mkt === 'spread' ? (b.side === 'home' ? b.line : -b.line) : b.line;     // the number as shown for our side
+const PRICE_PTS = {spread: 21.2, total: 31.3};   // same as the model (slip.py): points of gap per unit of break-even probability
+function unitsAt(b, L, pr) {   // the model's price-adjusted gap at the locked number, plus the points you gain or give up at
+  if (b.gap == null || b.sport !== 'ncaab' || !MINGAP[b.mkt]) return null;   // line L, and the price change, priced the way the
+  const dl = b.mkt === 'spread' || b.side === 'under' ? L - sideLine(b) : sideLine(b) - L;     // model prices it
+  const eff = (b.egap ?? b.gap) + dl - (beOf(pr) - beOf(b.price)) * PRICE_PTS[b.mkt];
+  const U = (b.mkt === 'spread' ? D_.spread_units : D_.total_units) || [[0, 1]];
+  return {eff, u: eff < MINGAP[b.mkt] ? 0 : U.find(([lo]) => eff >= lo)[1], big: eff > MAXGAP[b.mkt]};
+}
+function pickHTML(b) {
+  const L0 = sideLine(b), pk = PICK[b.key] || {}, L = pk.l ?? L0, pr = pk.p ?? b.price;
+  const lines = []; for (let d = -6; d <= 6; d += 0.5) lines.push(+(L0 + d).toFixed(1));
+  const prices = []; for (let v = -150; v <= 130; v++) if (v <= -100 || v >= 100) prices.push(v);
+  const lab = v => b.mkt === 'spread' ? fmtLine(v) : `${b.side === 'over' ? 'O' : 'U'} ${v}`;
+  const r = unitsAt(b, L, pr), team = b.mkt === 'spread' ? (b.side === 'home' ? b.home : b.away) + ' ' : '';
+  return `<span class="pick" data-k="${b.key}"><span class="psel">
+      <select class="pl2" aria-label="Line">${lines.map(v => `<option value="${v}"${v === L ? ' selected' : ''}>${team}${lab(v)}${v === L0 ? ' •' : ''}</option>`).join('')}</select>
+      <select class="pp2" aria-label="Price">${prices.map(v => `<option value="${v}"${v === pr ? ' selected' : ''}>${fmtOdds(v)}${v === b.price ? ' •' : ''}</option>`).join('')}</select></span>
+    <span class="pu${r && r.u ? '' : ' z'}">${r == null ? '—' : r.u + 'u'}${r && r.big ? '<i>check</i>' : ''}</span></span>`;
+}
 function betPills(b, first) {
   const w = worstPrice(b), lab = b.mkt === 'ml' ? (b.side === 'home' ? b.home : b.away) : b.mkt === 'total' ? `${b.side === 'over' ? 'O' : 'U'} ${b.line}` : betText(b);
   const up = altWorst(b, 1), dn = altWorst(b, -1), alt = up != null || dn != null;
@@ -498,7 +529,7 @@ function confirmedHTML(now) {   // every open bet as a card (matchup, time, bet,
     const mu = `${logo(b.away_logo)}<b>${b.away}</b><span class="at">@</span>${logo(b.home_logo)}<b>${b.home}</b>`;
     const d = new Date(b.start), when = `${d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric'})} · ${tm(b.start)}`;
     return `<div class="row cfr${t ? ' tkn' : ''}"><span class="lab2"><span class="top">${mu}</span><span class="sub"><span class="sp">${lbl(b.sport)} · </span>${when}${b.units ? ` · <b class="gd">${b.units}u</b>` : ''}</span></span>
-      <span class="pills">${betPills(b, i === 0)}</span><button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
+      ${pickHTML(b)}<button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
   const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
   return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfn">${nt}/${bs.length}</span></summary>
     ${bs.length ? `<div class="cfl">${cards}</div>`
@@ -524,6 +555,14 @@ function render() {
   if (ob) ob.addEventListener('toggle', () => { OB_OPEN = ob.open; });
   const cf = m.querySelector('details.cfx');
   if (cf) cf.addEventListener('toggle', () => { CONF_OPEN = cf.open; });
+  m.querySelectorAll('.pick select').forEach(sel => sel.addEventListener('change', () => {
+    const w = sel.closest('.pick'), k = w.dataset.k, b = pendingBets().find(x => x.key === k); if (!b) return;
+    const L = +w.querySelector('.pl2').value, pr = +w.querySelector('.pp2').value;
+    if (L === sideLine(b) && pr === b.price) delete PICK[k]; else PICK[k] = {l: L, p: pr};
+    savePick();
+    const r = unitsAt(b, L, pr), u = w.querySelector('.pu');
+    u.className = 'pu' + (r && r.u ? '' : ' z'); u.innerHTML = r == null ? '—' : r.u + 'u' + (r.big ? '<i>check</i>' : '');
+  }));
   m.querySelectorAll('button.tk').forEach(btn => btn.addEventListener('click', e => {
     e.preventDefault();
     const k = btn.dataset.k;
