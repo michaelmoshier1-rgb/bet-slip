@@ -243,9 +243,9 @@ details.day.cfx>summary{align-items:center}
 .pick{display:flex;align-items:center;gap:8px;margin-left:auto;flex:0 0 auto}
 .psel{display:flex;flex-direction:column;gap:3px}
 .psel select{-webkit-appearance:none;appearance:none;background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23888'/%3E%3C/svg%3E") no-repeat right 6px center;border:1px solid var(--line);border-radius:6px;color:var(--text);font:600 12px/1.2 inherit;padding:3px 18px 3px 7px;min-width:0;text-align:right}
-.psel select.pl2{color:var(--gold);border-color:rgba(255,214,10,.45)}
-.pu{min-width:38px;text-align:center;font-weight:800;font-size:15px;color:var(--gold);display:flex;flex-direction:column;line-height:1.05}
-.pu.z{color:var(--muted)}.pu i{font-style:normal;font-size:8.5px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.3px}
+.psel select{color:#fff}.psel select.lk{color:var(--gold);border-color:rgba(255,214,10,.45)}   /* gold = the model's locked number */
+.pu{min-width:38px;text-align:center;font-weight:800;font-size:15px;color:#fff;display:flex;flex-direction:column;line-height:1.05}
+.pu.lk{color:var(--gold)}.pu.z{color:var(--muted)}.pu i{font-style:normal;font-size:8.5px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.3px}
 @media (max-width:560px){.pick{gap:6px}.psel select{font-size:11.5px;padding:3px 16px 3px 6px}.pu{font-size:14px;min-width:32px}}
 .cfl button.tk{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);background:transparent;color:#fff;font:700 10px/1 inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .cfl button.tk.on{border-color:var(--green);background:var(--green);color:#000}.cfl button.tk:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
@@ -455,9 +455,9 @@ function pickHTML(b) {
   const lab = v => b.mkt === 'spread' ? fmtLine(v) : `${b.side === 'over' ? 'O' : 'U'} ${v}`;
   const r = unitsAt(b, L, pr), team = b.mkt === 'spread' ? (b.side === 'home' ? b.home : b.away) + ' ' : '';
   return `<span class="pick" data-k="${b.key}"><span class="psel">
-      <select class="pl2" aria-label="Line">${lines.map(v => `<option value="${v}"${v === L ? ' selected' : ''}>${team}${lab(v)}${v === L0 ? ' •' : ''}</option>`).join('')}</select>
-      <select class="pp2" aria-label="Price">${prices.map(v => `<option value="${v}"${v === pr ? ' selected' : ''}>${fmtOdds(v)}${v === b.price ? ' •' : ''}</option>`).join('')}</select></span>
-    <span class="pu${r && r.u ? '' : ' z'}">${r == null ? '—' : r.u + 'u'}${r && r.big ? '<i>check</i>' : ''}</span></span>`;
+      <select class="pl2${L === L0 ? ' lk' : ''}" aria-label="Line">${lines.map(v => `<option value="${v}"${v === L ? ' selected' : ''}>${team}${lab(v)}${v === L0 ? ' •' : ''}</option>`).join('')}</select>
+      <select class="pp2${pr === b.price ? ' lk' : ''}" aria-label="Price">${prices.map(v => `<option value="${v}"${v === pr ? ' selected' : ''}>${fmtOdds(v)}${v === b.price ? ' •' : ''}</option>`).join('')}</select></span>
+    <span class="pu${r && r.u ? '' : ' z'}${L === L0 && pr === b.price ? ' lk' : ''}">${r == null ? '—' : r.u + 'u'}${r && r.big ? '<i>check</i>' : ''}</span></span>`;
 }
 function betPills(b, first) {
   const w = worstPrice(b), lab = b.mkt === 'ml' ? (b.side === 'home' ? b.home : b.away) : b.mkt === 'total' ? `${b.side === 'over' ? 'O' : 'U'} ${b.line}` : betText(b);
@@ -561,7 +561,9 @@ function render() {
     if (L === sideLine(b) && pr === b.price) delete PICK[k]; else PICK[k] = {l: L, p: pr};
     savePick();
     const r = unitsAt(b, L, pr), u = w.querySelector('.pu');
-    u.className = 'pu' + (r && r.u ? '' : ' z'); u.innerHTML = r == null ? '—' : r.u + 'u' + (r.big ? '<i>check</i>' : '');
+    const lkL = L === sideLine(b), lkP = pr === b.price;
+    w.querySelector('.pl2').classList.toggle('lk', lkL); w.querySelector('.pp2').classList.toggle('lk', lkP);
+    u.className = 'pu' + (r && r.u ? '' : ' z') + (lkL && lkP ? ' lk' : ''); u.innerHTML = r == null ? '—' : r.u + 'u' + (r.big ? '<i>check</i>' : '');
   }));
   m.querySelectorAll('button.tk').forEach(btn => btn.addEventListener('click', e => {
     e.preventDefault();
