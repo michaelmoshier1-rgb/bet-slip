@@ -232,6 +232,7 @@ details.day.cfx>summary{align-items:center}
 .bank{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);cursor:text}
 .bank input{width:115px;margin:-3px -11px -3px -11px;transform:scale(.8);background:var(--card2);border:1px solid var(--line);border-radius:7px;color:var(--gold);font:700 16px/1.2 inherit;padding:5px 9px;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0;text-transform:none}
 .bank input:focus{outline:none;border-color:var(--gold)}
+.kel{font-size:11px;color:var(--muted);padding:0 4px 8px;text-align:right}.kel b{color:var(--gold)}
 .pu .pd{font-size:10px;font-weight:600;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .cdir{font-size:.55em;margin-right:5px;vertical-align:.18em}
 .adr{padding:8px 0;border-top:1px solid var(--line)}.adr:first-of-type{border-top:0}
@@ -443,11 +444,21 @@ function altWorst(b, d) {   // min odds if the number were d points higher than 
 // line & price picker: units for the number you can actually get, by the same gap sizing the model locks with
 const MINGAP = {spread: 3.5, total: 4.0}, MAXGAP = {spread: 12, total: 15};
 let PICK = (() => { try { return JSON.parse(localStorage.getItem('bs2_pick') || '{}'); } catch (e) { return {}; } })();
-const UNIT_PCT = 0.02;     // 1u = 2% of bankroll
+// 1u = the engine's daily half-Kelly share of bankroll (D_.kelly), cut further on a day whose open bets would put more
+// than its day cap (30%) of bankroll in play at once
+function unitPct() {
+  const k = (D_ && D_.kelly) || {}, pct = k.unit_pct || 0.02, cap = k.day_cap || 0.3;
+  const day = pendingBets().reduce((a, b) => a + (b.units || 1), 0);
+  return day * pct > cap ? cap / day : pct;
+}
 let BANK = (() => { try { return +localStorage.getItem('bs2_bank') || 1000; } catch (e) { return 1000; } })();
 const fmtBank = v => '$' + Math.round(v).toLocaleString('en-US');
 const fmtBet = v => v >= 10 ? '$' + Math.round(v).toLocaleString('en-US') : '$' + v.toFixed(2);
-const usd = u => u ? `<span class="pd">${fmtBet(u * UNIT_PCT * BANK)}</span>` : '';
+const usd = u => u ? `<span class="pd">${fmtBet(u * unitPct() * BANK)}</span>` : '';
+function kellyLine() {
+  const k = (D_ && D_.kelly) || {}, p = unitPct(), capped = k.unit_pct && p < k.unit_pct - 1e-9;
+  return `<div class="kel">1u = <b>${fmtBet(p * BANK)}</b> · ${(p * 100).toFixed(2)}% of bankroll · ${k.frac === 0.5 ? 'half' : (k.frac || 0) + 'x'} Kelly${capped ? ' · cut to keep today under ' + Math.round((k.day_cap || 0.3) * 100) + '%' : ''}</div>`;
+}
 function savePick() { try { localStorage.setItem('bs2_pick', JSON.stringify(PICK)); } catch (e) {} }
 const sideLine = b => b.mkt === 'spread' ? (b.side === 'home' ? b.line : -b.line) : b.line;     // the number as shown for our side
 const PRICE_PTS = {spread: 21.2, total: 31.3};   // same as the model (slip.py): points of gap per unit of break-even probability
@@ -542,7 +553,7 @@ function confirmedHTML(now) {   // every open bet as a card (matchup, time, bet,
       ${pickHTML(b)}<button class="tk${t ? ' on' : ''}" data-k="${b.key}" aria-label="${t ? 'Taken' : 'Mark as taken'}">${t ? '✓' : ''}</button></div>`; }).join('');
   const st = !bs.length ? '' : nt === bs.length ? ' cfa' : ' cfp';   // gold until every bet is checked off, then green
   return `<details class="day cfx${st}" ${CONF_OPEN ? 'open' : ''} data-id="confirmed"><summary><span>Open bets</span><span class="cfr2"><label class="bank">Bankroll<input id="bank" type="text" inputmode="numeric" value="${fmtBank(BANK)}" aria-label="Bankroll in dollars"></label><span class="cfn">${nt}/${bs.length}</span></span></summary>
-    ${bs.length ? `<div class="cfl">${cards}</div>`
+    ${bs.length ? `<div class="cfl">${kellyLine()}${cards}</div>`
       : `<div class="empty" style="padding:14px 16px">No open bets. Every 15 minutes (8 AM to midnight) each line is checked; a bet locks the moment one clears our edge.</div>`}
   </details>`;
 }
@@ -572,6 +583,7 @@ function render() {
     bk.addEventListener('focus', () => { bk.value = String(Math.round(BANK)); bk.select(); });
     const apply = () => { const v = Math.min(1e6, Math.max(1, +String(bk.value).replace(/[^0-9.]/g, '') || BANK));
       BANK = v; try { localStorage.setItem('bs2_bank', String(v)); } catch (e) {}
+      const kl = m.querySelector('.kel'); if (kl) kl.outerHTML = kellyLine();
       m.querySelectorAll('.pu').forEach(u => { const o = u.querySelector('.pd'); if (o) o.remove(); u.insertAdjacentHTML('beforeend', usd(+u.dataset.u || 0)); }); };
     bk.addEventListener('input', apply);
     bk.addEventListener('blur', () => { apply(); bk.value = fmtBank(BANK); });
