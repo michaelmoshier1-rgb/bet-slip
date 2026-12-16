@@ -679,11 +679,11 @@ function trackPanel(r) {   // NCAAB totals (paused): today's would-be bets, then
   const head = `<tr style="color:var(--muted);font-size:11.5px"><th class="l" style="font-weight:600">Game</th><th class="l" style="font-weight:600">Bet</th><th style="text-align:right;font-weight:600">CLV</th><th style="text-align:right;font-weight:600">Units</th><th style="text-align:right;font-weight:600">Result</th></tr>`;
   const tbl = L => `<div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:13px">${head}${L.map(row).join('')}</table></div>`;
   return `<div class="panel"><h3>Today's bets <span style="font-size:13px;color:var(--muted);font-weight:600">· hypothetical</span></h3>
-    <div class="sub2">What this model would lock right now if it were live: same rules, sized by gap (4-5 pts 1u, 5-6 1.5u, 6-8 2.5u, 8+ 3.5u).</div>
-    ${now.length ? tbl(now) : '<div class="empty">No bets yet today. They lock 15 minutes after lines open.</div>'}</div>
+    <div class="sub2">What this model would lock right now if it were live: same rules, sized by gap (${r.mk === 'spread' ? '3.5-4.5 pts 1u, 4.5-5.5 1.5u, 5.5-6.5 2u, 6.5-8 3u, 8+ 4u' : '4-5 pts 1u, 5-6 1.5u, 6-8 2.5u, 8+ 3.5u'}).</div>
+    ${now.length ? tbl(now) : `<div class="empty">No bets yet today. ${r.sp === 'ncaaw' ? 'Each game is judged once, at its opening line, when it first appears.' : 'They lock 15 minutes after lines open.'}</div>`}</div>
   <div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px">Hypothetical results
       <span style="font-size:13px;color:var(--muted)">${w}-${l} · <span class="${cls(u)}">${sgnP(u, 2)}u</span>${risk ? ` · ROI <span class="${cls(u)}">${sgnP(u / risk * 100, 1)}%</span>` : ''} · CLV <span class="${cls(clv)}">${clv == null ? '—' : sgnP(clv * 100, 2) + '%'}</span>${beat == null ? '' : ` · beat close ${beat}%`}</span></h3>
-    <div class="sub2">Every bet since Dec 8 (rebuilt model, at the opening line), graded at its size. Not on Plays or Results.</div>
+    <div class="sub2">${r.sp === 'ncaaw' ? 'Every bet since tracking began (Dec 16), at the opening line, graded at its size.' : 'Every bet since Dec 8 (rebuilt model, at the opening line), graded at its size.'} Not on Plays or Results.</div>
     ${past.length ? tbl(past) : '<div class="empty">No graded bets yet.</div>'}</div>`;
 }
 function sizePanel(r) {    // live market: units by gap
@@ -713,7 +713,7 @@ function renderModel(m) {
       <div class="body"><div class="mbx" id="mb-${r.sp}-${r.mk}"></div></div></details>`;
   }).join('') + (rows.length ? '' : '<div class="panel"><div class="empty">No models yet.</div></div>');
   const fill = d => { const [sp, mk] = d.dataset.id.split('|'); const r = rows.find(x => x.sp === sp && x.mk === mk);
-    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + (r.md.tracking ? (r.sp === 'ncaab' && r.mk === 'total' ? trackPanel(r) : '') : sizePanel(r)) + agreePanel(r) + adaptPanel(r); drawConf(r); };
+    document.getElementById(`mb-${sp}-${mk}`).innerHTML = confPanel(r) + (r.md.tracking ? ((r.sp === 'ncaab' && r.mk === 'total') || r.sp === 'ncaaw' ? trackPanel(r) : '') : sizePanel(r)) + (r.sp === 'ncaaw' ? '' : agreePanel(r) + adaptPanel(r)); drawConf(r); };
   m.querySelectorAll('details.mdl').forEach(d => {
     if (d.open) fill(d);
     d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(d); } else OPENM.delete(d.dataset.id); });
@@ -874,7 +874,7 @@ function renderRatings(m) {
   let T = D.teams || {}; const L = D.league || {};
   if (Array.isArray(T)) T = {ncaab: T};
   T = {...T, nhl: (T.nhl || []).filter(r => (r.games || 0) >= 10)};   // drops exhibition / all-star sides
-  const list = [['ncaab', 'NCAAB Ratings'], ['nhl', 'NHL Ratings']].filter(([k]) => (T[k] || []).length);
+  const list = [['ncaab', 'NCAAB Ratings'], ['ncaaw', 'NCAAW Ratings'], ['nhl', 'NHL Ratings']].filter(([k]) => (T[k] || []).length);
   m.innerHTML = '<div style="height:8px"></div>' + list.map(([k, name]) => `<details class="slot mdl" data-id="${k}" ${ROPEN.has(k) ? 'open' : ''}>
       <summary><span class="t mnm">${name}</span><span class="s"></span><span class="mlk">${T[k].length} ${TENNIS.has(k) ? 'players' : 'teams'}</span><span class="chev">›</span></summary>
       <div class="body" data-b="${k}"></div></details>`).join('') + (list.length ? '' : '<div class="panel"><div class="empty">No ratings yet.</div></div>');
