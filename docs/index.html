@@ -874,7 +874,7 @@ function renderRatings(m) {
   let T = D.teams || {}; const L = D.league || {};
   if (Array.isArray(T)) T = {ncaab: T};
   T = {...T, nhl: (T.nhl || []).filter(r => (r.games || 0) >= 10)};   // drops exhibition / all-star sides
-  const list = [['ncaab', 'NCAAB Ratings'], ['ncaaw', 'NCAAW Ratings'], ['nhl', 'NHL Ratings']].filter(([k]) => (T[k] || []).length);
+  const list = [['ncaab', 'NCAAB Ratings'], ['ncaaw', 'NCAAW Ratings']]   // NHL ratings hidden (still in the data).filter(([k]) => (T[k] || []).length);
   m.innerHTML = '<div style="height:8px"></div>' + list.map(([k, name]) => `<details class="slot mdl" data-id="${k}" ${ROPEN.has(k) ? 'open' : ''}>
       <summary><span class="t mnm">${name}</span><span class="s"></span><span class="mlk">${T[k].length} ${TENNIS.has(k) ? 'players' : 'teams'}</span><span class="chev">›</span></summary>
       <div class="body" data-b="${k}"></div></details>`).join('') + (list.length ? '' : '<div class="panel"><div class="empty">No ratings yet.</div></div>');
