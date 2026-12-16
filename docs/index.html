@@ -1054,30 +1054,28 @@ function renderResults(m, D) {
   drawPL(all, D, T);
   drawXP(all);
 }
-const XP_K = 10, XP_MIN = 0.5, XP_MAX = 3, KB0 = 10000;   // KB0: the Kelly line's starting bankroll   // catch-up multiplier for a day: 1 + (expected - actual so far) / 10u, kept 0.5x-3x
-function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, flat 1u and catch-up-multiplier units by day
+const KB0 = 10000;   // the Kelly line's starting bankroll
+function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, flat 1u units and Kelly dollars by day
   const el = document.getElementById('xpc'); if (!el) return;
   const ev = (c, pr) => { if (c == null || pr == null) return null; const d = pr > 0 ? 1 + pr / 100 : 1 + 100 / -pr, q = 1 / d + c; return q * (d - 1) - (1 - q); };
   const g = all.filter(b => GRADED(b.result) && b.result !== 'void').sort((a, b) => a.date.localeCompare(b.date));
   if (!g.length) { el.innerHTML = '<div class="empty">No graded bets yet.</div>'; document.getElementById('xleg').innerHTML = ''; return; }
-  const days = [...new Set(g.map(b => b.date))].sort(); let xe = 0, xa = 0, xf = 0, xm = 0, mult = 1, br = KB0;
+  const days = [...new Set(g.map(b => b.date))].sort(); let xe = 0, xa = 0, xf = 0, br = KB0;
   const K = (D_ && D_.kelly) || {}, kh = K.hist || {}, cap = K.day_cap || 0.3;
   const kp = b => b.kpct || kh[b.date] || K.unit_pct || 0.02;      // the Kelly 1u (share of bankroll) for that bet
-  const P_ = [{d: null, e: 0, a: 0, f: 0, m: 0, x: 1, k: 0}].concat(days.map(d => {
+  const P_ = [{d: null, e: 0, a: 0, f: 0, k: 0}].concat(days.map(d => {
     const B = g.filter(b => b.date === d), stake = B.reduce((a, b) => a + (b.units || 1) * kp(b), 0), sc = stake > cap ? cap / stake : 1;
     br += B.reduce((a, b) => a + (b.profit || 0) * kp(b) * sc, 0) * br;                     // that day's dollars, on the bankroll at its start
-    mult = Math.min(XP_MAX, Math.max(XP_MIN, 1 + (xe - xa) / XP_K));          // set from the gap before the day starts
     g.filter(b => b.date === d).forEach(b => { const e = ev(b.close_final ? b.clv : null, b.price);
       if (e != null) xe += e * (b.units || 1);
-      xa += b.profit || 0; xf += (b.profit || 0) / (b.units || 1); xm += (b.profit || 0) * mult; });
-    return {d, e: xe, a: xa, f: xf, m: xm, x: mult, k: br - KB0}; }));
-  const last = P_[P_.length - 1], nextX = Math.min(XP_MAX, Math.max(XP_MIN, 1 + (xe - xa) / XP_K));
-  const S = [['e', 'Expected (CLV)', '#6ea8ff', 2, '5 4'], ['a', 'Actual', 'var(--gold)', 2.6, ''], ['f', 'Flat 1u', '#bbb', 1.6, ''], ['m', 'Catch-up ×', '#c77dff', 2, ''], ['k', 'Kelly $10k', '#2ee6a6', 2.2, '']];
+      xa += b.profit || 0; xf += (b.profit || 0) / (b.units || 1); });
+    return {d, e: xe, a: xa, f: xf, k: br - KB0}; }));
+  const last = P_[P_.length - 1];
+  const S = [['e', 'Expected (CLV)', '#6ea8ff', 2, '5 4'], ['a', 'Actual', 'var(--gold)', 2.6, ''], ['f', 'Flat 1u', '#bbb', 1.6, ''], ['k', 'Kelly $10k', '#2ee6a6', 2.2, '']];
   const money = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
-  document.getElementById('xleg').innerHTML = S.map(([k, n, c, w, da]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:0;border-top:${w}px ${da ? 'dashed' : 'solid'} ${c};vertical-align:middle;margin-right:5px"></i>${n} <b class="${cls(last[k])}">${k === 'k' ? money(last[k]) : sgnP(last[k]) + 'u'}</b></span>`).join('') +
-    `<span style="white-space:nowrap">Next day <b style="color:#c77dff">${nextX.toFixed(2)}x</b></span>`;
+  document.getElementById('xleg').innerHTML = S.map(([k, n, c, w, da]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:0;border-top:${w}px ${da ? 'dashed' : 'solid'} ${c};vertical-align:middle;margin-right:5px"></i>${n} <b class="${cls(last[k])}">${k === 'k' ? money(last[k]) : sgnP(last[k]) + 'u'}</b></span>`).join('');
   const W = el.clientWidth || 600, H = 200, L = 38, R = 46, T = 12, B = 22;
-  const vu = P_.flatMap(p => [p.e, p.a, p.f, p.m]), mu = Math.max(1, ...vu.map(Math.abs)), mk = Math.max(1, ...P_.map(p => Math.abs(p.k)));
+  const vu = P_.flatMap(p => [p.e, p.a, p.f]), mu = Math.max(1, ...vu.map(Math.abs)), mk = Math.max(1, ...P_.map(p => Math.abs(p.k)));
   const kx = Math.max(1, mk / mu);                       // dollars per unit on the shared scale (zero lines line up)
   P_.forEach(p => p.kk = p.k / kx);
   const vs = vu.concat(P_.map(p => p.kk)), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), pad = Math.max(1, (hi - lo) * 0.1);
@@ -1089,7 +1087,7 @@ function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, fl
   el.innerHTML = `<svg width="${W}" height="${H}" style="display:block">
     ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#555' : '#262626'}" ${v === 0 ? 'stroke-dasharray="3 3"' : ''}/><text x="${L - 6}" y="${y(v) + 4}" fill="#888" font-size="11" text-anchor="end">${v > 0 ? '+' : ''}${v}u</text><text x="${W - R + 5}" y="${y(v) + 4}" fill="#2ee6a6" fill-opacity=".75" font-size="10.5">${v ? money(v * kx).replace('+', '') : '$0'}</text>`).join('')}
     ${lab.map(i => `<text x="${x(i)}" y="${H - 5}" fill="#888" font-size="11" text-anchor="${i === n ? 'end' : 'middle'}">${new Date(P_[i].d + 'T12:00').toLocaleDateString([], {month: 'short', day: 'numeric'})}</text>`).join('')}
-    ${['f', 'm', 'kk', 'e', 'a'].map(k => { const [, , c, w, da] = S.find(z => z[0] === (k === 'kk' ? 'k' : k)); return `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="${w}" ${da ? `stroke-dasharray="${da}"` : ''}/><circle cx="${x(n)}" cy="${y(last[k])}" r="3.2" fill="${c}"/>`; }).join('')}</svg>`;
+    ${['f', 'kk', 'e', 'a'].map(k => { const [, , c, w, da] = S.find(z => z[0] === (k === 'kk' ? 'k' : k)); return `<path d="${path(k)}" fill="none" stroke="${c}" stroke-width="${w}" ${da ? `stroke-dasharray="${da}"` : ''}/><circle cx="${x(n)}" cy="${y(last[k])}" r="3.2" fill="${c}"/>`; }).join('')}</svg>`;
 }
 function summ(bs) {
   const g = bs.filter(b => GRADED(b.result)), w = g.filter(b => b.result === 'win').length, l = g.filter(b => b.result === 'loss').length,
