@@ -459,6 +459,11 @@ function kellyLine() {   // 1u in dollars and as a share of bankroll (today's Ke
   const p = unitPct();
   return `<div class="kel">1u = ${fmtBet(p * BANK)} (${+(p * 100).toFixed(2)}%)</div>`;
 }
+function myPick(k, t) {   // what's in the pickers for bet k right now (the model's number if untouched)
+  const b = pendingBets().find(x => x.key === k); if (!b) return t;
+  const pk = PICK[k] || {}, L = pk.l ?? sideLine(b), pr = pk.p ?? b.price, r = unitsAt(b, L, pr);
+  return {t, l: L, p: pr, u: r ? r.u : (b.units || 1)};
+}
 function savePick() { try { localStorage.setItem('bs2_pick', JSON.stringify(PICK)); } catch (e) {} }
 const sideLine = b => b.mkt === 'spread' ? (b.side === 'home' ? b.line : -b.line) : b.line;     // the number as shown for our side
 const PRICE_PTS = {spread: 21.2, total: 31.3};   // same as the model (slip.py): points of gap per unit of break-even probability
@@ -594,6 +599,7 @@ function render() {
     const L = +w.querySelector('.pl2').value, pr = +w.querySelector('.pp2').value;
     if (L === sideLine(b) && pr === b.price) delete PICK[k]; else PICK[k] = {l: L, p: pr};
     savePick();
+    if (TAKEN[k]) { TAKEN[k] = myPick(k, TAKEN[k].t || TAKEN[k]); saveTaken(); }      // taken already: keep it in step
     const r = unitsAt(b, L, pr), u = w.querySelector('.pu');
     const lkL = L === sideLine(b), lkP = pr === b.price;
     w.querySelector('.pl2').classList.toggle('lk', lkL); w.querySelector('.pp2').classList.toggle('lk', lkP);
@@ -603,7 +609,7 @@ function render() {
   m.querySelectorAll('button.tk').forEach(btn => btn.addEventListener('click', e => {
     e.preventDefault();
     const k = btn.dataset.k;
-    if (TAKEN[k]) delete TAKEN[k]; else TAKEN[k] = Date.now();
+    if (TAKEN[k]) delete TAKEN[k]; else TAKEN[k] = myPick(k, Date.now());   // the line, price and units you took
     saveTaken(); render();
   }));
   drawClvTodayCombined(ymd(now));
@@ -1043,6 +1049,7 @@ function renderResults(m, D) {
     <tr><th class="l">Model</th><th>Units</th><th>Record</th><th>ROI</th><th>CLV</th></tr>` +
     GROUPS.map((k, i) => ({k, i, s: summ(all.filter(b => gk(b) === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) => { const g = s.w + s.l + s.p;   // most units on top
     return `<tr><td class="l">${mkLbl(k)}</td><td class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</td><td class="w">${rec(s)}</td><td>${pcS(s.roi)}</td><td>${pcS(s.clv)}</td></tr>`; }).join('') + `</table></div>`;
+  h += myBetsPanel(all);
   h += `<div class="panel" id="xpp"><h3>Expected vs actual</h3><div id="xleg" style="display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 2px"></div><div id="xpc"></div></div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
@@ -1053,6 +1060,34 @@ function renderResults(m, D) {
   m.querySelectorAll('.rng button').forEach(b => b.onclick = () => { RNG = b.dataset.r; renderResults(m, D); });
   drawPL(all, D, T);
   drawXP(all);
+}
+// My bets: every bet checked as Taken (this phone), at the line, price and units you took. CLV is the model's CLV moved
+// to your number (same close); results are graded from the final score at your line.
+function myBetsPanel(all) {
+  const mine = all.filter(b => TAKEN[b.key] && b.sport === 'ncaab').map(b => {
+    const tk = TAKEN[b.key], L = typeof tk === 'object' && tk.l != null ? tk.l : sideLine(b), pr = typeof tk === 'object' && tk.p != null ? tk.p : b.price;
+    const u = typeof tk === 'object' && tk.u != null ? tk.u : (b.units || 1);
+    const dl = b.mkt === 'spread' || b.side === 'under' ? L - sideLine(b) : sideLine(b) - L, sd = (SDS.ncaab || {})[b.mkt] || (b.mkt === 'spread' ? 10.5 : 15);
+    const clv = b.close_final && b.clv != null ? ncdf(nppf(b.clv + beOf(b.price)) + dl / sd) - beOf(pr) : null;
+    let res = null;
+    const m = /^(\S+) (\d+) - (\S+) (\d+)$/.exec(b.final || '');
+    if (m && GRADED(b.result) && b.result !== 'void') {
+      const as = +m[2], hs = +m[4], x = b.mkt === 'spread' ? (b.side === 'home' ? hs - as : as - hs) + L : b.side === 'over' ? as + hs - L : L - as - hs;
+      res = x > 0 ? 'win' : x < 0 ? 'loss' : 'push';
+    }
+    const dec = pr > 0 ? 1 + pr / 100 : 1 + 100 / -pr;
+    return {u, clv, res, profit: res === 'win' ? u * (dec - 1) : res === 'loss' ? -u : res === 'push' ? 0 : null};
+  });
+  if (!mine.length) return `<div class="panel"><h3>My bets</h3><div class="empty">Check bets as Taken on the Plays tab and they'll show up here, at the line, price and units you took.</div></div>`;
+  const g = mine.filter(x => x.res), w = g.filter(x => x.res === 'win').length, l = g.filter(x => x.res === 'loss').length, p = g.filter(x => x.res === 'push').length;
+  const prof = g.reduce((a, x) => a + x.profit, 0), risk = g.reduce((a, x) => a + x.u, 0), c = mine.filter(x => x.clv != null);
+  const clv = c.length ? c.reduce((a, x) => a + x.clv * x.u, 0) / c.reduce((a, x) => a + x.u, 0) : null, beat = c.length ? c.filter(x => x.clv > 0).length / c.length : null;
+  const pend = mine.length - g.length;
+  const cell = (k, v, cl) => `<div style="flex:1;min-width:72px"><div style="color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase">${k}</div><div style="font-size:19px;font-weight:800;margin-top:3px" class="${cl || ''}">${v}</div></div>`;
+  return `<div class="panel"><h3 style="display:flex;justify-content:space-between;align-items:baseline">My bets <span style="font-size:12.5px;color:var(--muted);font-weight:600">${mine.length} taken${pend ? ' · ' + pend + ' pending' : ''}</span></h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+      ${cell('Units', sgnP(prof) + 'u', cls(prof))}${cell('Record', `${w}-${l}${p ? '-' + p : ''}`)}${cell('ROI', risk ? sgnP(prof / risk * 100, 1) + '%' : '—', cls(prof))}
+      ${cell('CLV', clv == null ? '—' : sgnP(clv * 100, 2) + '%', cls(clv))}${cell('Beat close', beat == null ? '—' : Math.round(beat * 100) + '%')}</div></div>`;
 }
 const KB0 = 10000;   // the Kelly line's starting bankroll
 function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, flat 1u units and Kelly dollars by day
