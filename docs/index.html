@@ -678,7 +678,7 @@ function trackPanel(r) {   // NCAAB totals (paused): today's would-be bets, then
   const beat = c.length ? Math.round(c.filter(b => b.clv > 0).length / c.length * 100) : null;
   const row = b => { const cv = b.close_final ? b.clv : b.live_clv, done = ['win', 'loss', 'push'].includes(b.result);
     return `<tr style="border-top:1px solid #222"><td class="l" style="padding:7px 0;line-height:1.25">${b.game}<br><span style="color:var(--muted);font-size:11.5px">${new Date(b.start).toLocaleDateString([], {month: 'short', day: 'numeric'})} · gap ${b.gap}</span></td>
-      <td class="l" style="line-height:1.25">${b.side === 'over' ? 'O' : 'U'} ${b.line}<br><span style="color:var(--muted);font-size:11.5px">${fmtOdds(b.price)}</span></td>
+      <td class="l" style="line-height:1.25">${b.mkt === 'spread' ? `${b.side === 'home' ? b.home : b.away} ${fmtLine(b.side === 'home' ? b.line : -b.line)}` : `${b.side === 'over' ? 'O' : 'U'} ${b.line}`}<br><span style="color:var(--muted);font-size:11.5px">${fmtOdds(b.price)}</span></td>
       <td style="text-align:right" class="${cv == null ? '' : cls(cv)}">${cv == null ? '—' : sgn(cv * 100, 1) + '%'}${b.close_final || cv == null ? '' : '<span style="color:var(--muted);font-size:10px"> live</span>'}</td>
       <td style="text-align:right;color:var(--gold);font-weight:700">${b.units}u</td>
       <td style="text-align:right" class="${done ? cls(b.profit) : ''}">${done ? sgnP(b.profit) + 'u' : '<span style="color:var(--muted)">—</span>'}</td></tr>`; };
