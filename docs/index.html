@@ -1049,7 +1049,6 @@ function renderResults(m, D) {
     <tr><th class="l">Model</th><th>Units</th><th>Record</th><th>ROI</th><th>CLV</th></tr>` +
     GROUPS.map((k, i) => ({k, i, s: summ(all.filter(b => gk(b) === k))})).sort((a, b) => b.s.u - a.s.u || a.i - b.i).map(({k, s}) => { const g = s.w + s.l + s.p;   // most units on top
     return `<tr><td class="l">${mkLbl(k)}</td><td class="${g ? cls(s.u) : ''}">${g ? sgnP(s.u) + 'u' : '0.00u'}</td><td class="w">${rec(s)}</td><td>${pcS(s.roi)}</td><td>${pcS(s.clv)}</td></tr>`; }).join('') + `</table></div>`;
-  h += myBetsPanel(all);
   h += `<div class="panel" id="xpp"><h3>Expected vs actual</h3><div id="xleg" style="display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 2px"></div><div id="xpc"></div></div>`;
   // daily P&L
   const days = [...new Set(all.map(b => b.date))].sort().reverse();
@@ -1099,7 +1098,7 @@ function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, fl
   const g = all.filter(b => GRADED(b.result) && b.result !== 'void').sort((a, b) => a.date.localeCompare(b.date));
   if (!g.length) { el.innerHTML = '<div class="empty">No graded bets yet.</div>'; document.getElementById('xleg').innerHTML = ''; return; }
   const days = [...new Set(g.map(b => b.date))].sort(); let xe = 0, xa = 0, xf = 0, xy = 0, br = KB0;
-  const MY = myBets(all).filter(x => x.res), hasMy = MY.length > 0;
+  const MY = [], hasMy = false;   // My bets line removed
   const K = (D_ && D_.kelly) || {}, kh = K.hist || {}, cap = K.day_cap || 0.3;
   const kp = b => b.kpct || kh[b.date] || K.unit_pct || 0.02;      // the Kelly 1u (share of bankroll) for that bet
   const P_ = [{d: null, e: 0, a: 0, f: 0, k: 0, y: 0}].concat(days.map(d => {
