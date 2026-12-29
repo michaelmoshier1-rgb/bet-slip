@@ -1322,8 +1322,8 @@ function drawPlays(e, Dd, now) {      // Today and Pending boxes, then Today's C
   const bs = combined().filter(b => b.date === Dd), t = summ(bs), g = t.w + t.l + t.p;
   const dc = !bs.length ? '' : !g ? 'dpend' : t.u > 0.0001 ? 'dup' : t.u < -0.0001 ? 'ddn' : 'dpend';
   const later = combined().filter(b => b.date > Dd && b.result === 'pending');       // locked already, for games after today
-  const pendingBox = `<details class="day${later.length ? ' dpend' : ''}" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length ? later.length + ' open' : ''}</span></summary>
-    ${later.length ? earlyTable(later, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">Nothing locked for later dates yet.</div>'}</details>`;
+  const pendingBox = !later.length ? '' : `<details class="day dpend" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length} open</span></summary>
+    ${earlyTable(later, Dd, TAB === 'both')}</details>`;                          // hidden until something is locked for a later day
   e.innerHTML = (TAB === 'both' ? bankBar() : '') + `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
     ${bs.length ? earlyTable(bs, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
   fitBets(e); bindBank(e); bindPicks(e);
