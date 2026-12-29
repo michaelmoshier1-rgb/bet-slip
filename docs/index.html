@@ -1172,7 +1172,7 @@ function fitEarly() {
 }
 document.addEventListener('toggle', () => { if (TAB === 'early') requestAnimationFrame(fitEarly); }, true);
 window.addEventListener('resize', () => { if (TAB === 'early') fitEarly(); });
-let EOPEN = true, POPEN = true;
+let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
 function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
   return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
