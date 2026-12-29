@@ -434,6 +434,13 @@ def scan(now, bets, G):
     return n
 
 
+def mark_prev(bets):
+    for b in bets:
+        b.pop("prev_clv", None)
+        if not b["close_final"] and b.get("live_clv") is not None:
+            b["prev_clv"] = b["live_clv"]
+
+
 def refresh(now, bets, G):
     """Live CLV, closing CLV and results."""
     ix = {(sp, g["id"]): g for sp in MARKETS for g in G[sp]}
@@ -601,6 +608,11 @@ def run(now=None):
         bets = {k: b for k, b in bets.items() if not (b["sport"] == "nhl" and b.get("replay"))}
         print("early: NHL replayed under the agreement rule:", backfill(now, bets, G, only="nhl"), "bets")
         st["nhl_v2"] = now.isoformat(timespec="minutes")
+        save(os.path.join(DIR, "state.json"), st)
+    head = _sh("git rev-parse HEAD", CK).stdout.strip()
+    if head != st.get("head"):                   # new lines are in: remember each open bet's CLV from the run before (the arrow on the Plays tabs)
+        mark_prev(bets.values())
+        st["head"] = head
         save(os.path.join(DIR, "state.json"), st)
     n = scan(now, bets, G)
     refresh(now, bets, G)
