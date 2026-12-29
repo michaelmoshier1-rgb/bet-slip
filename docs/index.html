@@ -63,10 +63,11 @@ details.slot.loaded .n{background:rgba(255,214,10,.14);color:var(--gold)}
 
 nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
 nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:padding .15s,font-size .15s}
-#master{gap:4px;margin:6px 12px 2px;padding:4px;background:#0d0d0f;border:1px solid var(--line);border-radius:14px}
+#master{gap:4px;margin:4px 12px 2px;padding:0;background:none;border:0;border-radius:0}   /* plain text tabs; a thin fading gold line sits over the open one */
 @media(min-width:900px){#master{margin-left:auto;margin-right:auto;max-width:876px}}
-#master button{height:36px;border:0;background:transparent;border-radius:10px;font-size:15px;font-weight:700;padding:0 6px}
-#master button.on{background:#3a3a3d;color:var(--gold);border:0;font-weight:800}
+#master button{position:relative;height:36px;border:0;background:none;border-radius:0;font-size:14px;font-weight:600;letter-spacing:.35px;color:#8e8e93;padding:0 4px}
+#master button.on{background:none;color:#d2be92;border:0;font-weight:600}
+#master button.on::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#d2be92 50%,transparent)}
 @media(max-width:350px){#tabs button{padding:7px 2px;font-size:12px}#tabs{gap:5px}}
 .blt.be6 th:nth-child(1){width:15%}.blt.be6 th:nth-child(2){width:44%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:15%}.blt.be6 th:nth-child(5){width:15.5%}   /* the price is part of the bet: YALE +6.5 (-107) */
 .blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
@@ -329,7 +330,7 @@ details.mdl .body{padding:0 12px 12px}
 .cpy{appearance:none;-webkit-appearance:none;border:1px solid rgba(255,214,10,.4);background:rgba(255,214,10,.12);color:var(--gold);font:600 13px inherit;border-radius:999px;padding:6px 14px}
 .post.recap{border-color:rgba(255,214,10,.35)}
 .post.winpost{border:1.5px solid #30d158;box-shadow:0 0 0 1px rgba(48,209,88,.15)}
-@media(max-width:400px){#master button{font-size:13.5px;padding:0 3px}}
+@media(max-width:400px){#master button{font-size:13.5px;padding:0 3px}}@media(max-width:340px){#master button{font-size:12.5px;letter-spacing:.2px}}
 .bkbar{display:flex;align-items:center;gap:8px;background:rgba(64,224,208,.14);border:1px solid rgba(64,224,208,.35);border-radius:14px;padding:5px 14px;margin:0 0 10px;font-size:13px;font-weight:700;white-space:nowrap}
 .bkbar .bkin{display:inline-flex;align-items:center;gap:3px;color:#8fd3ff;background:rgba(0,0,0,.35);border:1px solid rgba(64,224,208,.25);border-radius:8px;padding:0 8px;min-width:0}
 .bkbar .bkin:focus-within{border-color:#8fd3ff}.bkbar input{width:82px;min-width:0;background:transparent;border:0;outline:0;color:#8fd3ff;font:700 16px/26px inherit;font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
