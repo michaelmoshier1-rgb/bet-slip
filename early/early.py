@@ -469,10 +469,11 @@ def refresh(now, bets, G):
 LIVE_FROM = {}
 
 
-def both_bets(bets, slip):
+def both_bets(bets, slip, G=None):
     """+Both: the plays locked by +Early AND Bet Slip on the same side. A play exists from the moment the second model locks
     it, so it takes that lock's line and price. Size = the average of the two models' sizes. A bet either one voided is out."""
     S, out = {(b["sport"], b["gid"], b["mkt"]): b for b in slip}, []
+    names = {(sp, g["id"]): [g[s].get("short") or g[s].get("name") for s in ("away", "home")] for sp in G or {} for g in G[sp]}
     for e in bets.values():
         s = S.get((e["sport"], e["gid"], e["mkt"]))
         if not s or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
@@ -480,7 +481,8 @@ def both_bets(bets, slip):
         b = dict(s if parse_t(s["locked_at"]) > parse_t(e["locked_at"]) else e)
         u = (e["units"] + s["units"]) / 2
         b.update(key=f"both|{e['sport']}|{e['gid']}|{e['mkt']}", profit=None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4), units=u,
-                 u_early=e["units"], u_slip=s["units"], replay=bool(e.get("replay")))
+                 u_early=e["units"], u_slip=s["units"], our_line=s.get("fair"), replay=bool(e.get("replay")))
+        b["away_name"], b["home_name"] = names.get((e["sport"], e["gid"])) or (e["away"], e["home"])     # Cukey_ and the Posts tab read these
         out.append(b)
     return sorted(out, key=lambda b: (b["date"], b["start"], b["key"]))
 
@@ -499,9 +501,9 @@ def clv_series(path, now, B):
     return dict(date=day, points=hist.get(day, []))
 
 
-def export(now, bets):
+def export(now, bets, G=None):
     B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
-    X = both_bets(bets, (load(os.path.join(CK, "docs", "slip.json"), {}) or {}).get("bets") or [])
+    X = both_bets(bets, (load(os.path.join(CK, "docs", "slip.json"), {}) or {}).get("bets") or [], G)
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
@@ -543,7 +545,7 @@ def run(now=None):
     n = scan(now, bets, G)
     refresh(now, bets, G)
     save(P_BETS, bets)
-    export(now, bets)
+    export(now, bets, G)
     print(f"early {now:%H:%M}: {n} locked, {len(bets)} bets", flush=True)
     return n
 
