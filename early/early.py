@@ -40,6 +40,7 @@ from vault.util import ET, am_dec, am_prob, load, ncdf, nppf, parse_t, save     
 
 DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
+P_BOTH = os.path.join(DIR, "both_clv.json")
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
@@ -56,6 +57,9 @@ REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip
 TEST = [dict(key=["ncaab", "spread"], n=530, clv=0.0279, roi=0.0934),
         dict(key=["ncaab", "total"], n=1825, clv=0.0403, roi=0.0784),
         dict(key=["nhl", "total"], n=217, clv=0.0437, roi=0.0951)]
+
+# +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
+TEST_BOTH = {"ncaab|spread": dict(n=118, clv=0.0828, roi=0.181), "ncaab|total": dict(n=558, clv=0.0596, roi=0.170)}
 
 
 # ---- bet size ----
@@ -465,19 +469,43 @@ def refresh(now, bets, G):
 LIVE_FROM = {}
 
 
-def export(now, bets):
-    B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
-    day = now.strftime("%Y-%m-%d")                 # calendar day, like the page: a new chart starts at 12:15 AM
-    hist = load(P_CLV, {}) or {}
+def both_bets(bets, slip):
+    """+Both: the plays locked by +Early AND Bet Slip on the same side. A play exists from the moment the second model locks
+    it, so it takes that lock's line and price. Size = the average of the two models' sizes. A bet either one voided is out."""
+    S, out = {(b["sport"], b["gid"], b["mkt"]): b for b in slip}, []
+    for e in bets.values():
+        s = S.get((e["sport"], e["gid"], e["mkt"]))
+        if not s or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
+            continue
+        b = dict(s if parse_t(s["locked_at"]) > parse_t(e["locked_at"]) else e)
+        u = (e["units"] + s["units"]) / 2
+        b.update(key=f"both|{e['sport']}|{e['gid']}|{e['mkt']}", profit=None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4), units=u,
+                 u_early=e["units"], u_slip=s["units"], replay=bool(e.get("replay")))
+        out.append(b)
+    return sorted(out, key=lambda b: (b["date"], b["start"], b["key"]))
+
+
+def clv_series(path, now, B):
+    """Today's CLV, one point per update. Calendar day, like the page: a new chart starts at 12:15 AM."""
+    day = now.strftime("%Y-%m-%d")
+    hist = load(path, {}) or {}
     v = [(b["clv"] if b["close_final"] else b["live_clv"], b["price"], b["close_final"], b["units"]) for b in B if b["date"] == day and b["result"] != "void"]
     v = [x for x in v if x[0] is not None]
     if v and (now.hour, now.minute) >= (0, 15):
         hist.setdefault(day, []).append(dict(t=now.isoformat(timespec="minutes"), avg=round(float(np.mean([x[0] for x in v])), 4),
                                              xp=round(sum(clv_ev(c, p) * u for c, p, _, u in v), 3), n=len(v), final=sum(bool(x[2]) for x in v)))
         hist = {k: x for k, x in hist.items() if k >= (now - timedelta(days=3)).strftime("%Y-%m-%d")}
-        save(P_CLV, hist)
+        save(path, hist)
+    return dict(date=day, points=hist.get(day, []))
+
+
+def export(now, bets):
+    B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
+    X = both_bets(bets, (load(os.path.join(CK, "docs", "slip.json"), {}) or {}).get("bets") or [])
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
-                   clv_today=dict(date=day, points=hist.get(day, [])), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B))
+                   clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
+                   both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
+                             clv_today=clv_series(P_BOTH, now, X), bets=X)))
 
 
 def run(now=None):
