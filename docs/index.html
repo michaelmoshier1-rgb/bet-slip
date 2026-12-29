@@ -332,9 +332,10 @@ details.mdl .body{padding:0 12px 12px}
 .bkbar .bkin:focus-within{border-color:var(--gold)}.bkbar input{width:82px;min-width:0;background:transparent;border:0;outline:0;color:var(--text,#fff);font:700 16px/26px inherit;font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
 .bkbar .bk1{margin-left:auto;color:var(--muted);font-size:10.5px;font-weight:400}.bkbar .bk1 b{color:var(--gold);font-weight:400;font-variant-numeric:tabular-nums}
 .ud{display:block;color:var(--muted);font-size:10px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:none}
-.blt.be6 tr.bl td:first-child{font-size:10px;padding-left:8px;padding-right:1px}.blt.be6 th:first-child{padding-left:8px}.blt.be6 .tv{font-size:8.5px}
-.blt.pk th:nth-child(1){width:14.5%}.blt.pk th:nth-child(2){width:39%}.blt.pk th:nth-child(3){width:18%;text-align:center}.blt.pk th:nth-child(4){width:13%}.blt.pk th:nth-child(5){width:15.5%}
-.blt.pk td.pkc{padding:5px 2px;text-align:center}.pkb{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;height:21px;margin:2px 0;background:#1c1c20;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:600;color:#e8e8ea;font-variant-numeric:tabular-nums}
+.blt.be6 td.bet .bt{white-space:nowrap}.blt.be6 tr.bl td:first-child{font-size:10px;padding-left:8px;padding-right:1px}.blt.be6 th:first-child{padding-left:8px}.blt.be6 .tv{font-size:8.5px}
+.blt.pk th:nth-child(1){width:15.5%}.blt.pk th:nth-child(2){width:52%}.blt.pk th:nth-child(3){width:15.5%}.blt.pk th:nth-child(4){width:17%}
+.pkr{display:flex;gap:6px;margin-top:5px}.pkr:empty{display:none}.pkr .pkb{flex:0 1 78px;min-width:0;height:23px;margin:0}
+.blt.be6 td:nth-last-child(2),.blt.be6 th:nth-last-child(2),.blt.bl5 td:nth-last-child(2),.blt.bl5 th:nth-last-child(2){text-align:center}.pkb{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;height:21px;margin:2px 0;background:#1c1c20;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:600;color:#e8e8ea;font-variant-numeric:tabular-nums}
 .pkb i{font-style:normal;font-size:8px;color:var(--muted)}.pkb.mine{border-color:rgba(64,224,208,.6);color:var(--aqua)}.pkb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .pkd{display:block;font-size:11px;color:var(--muted);line-height:1.45}.ps{font-style:normal;color:#ff5000}
 </style>
@@ -1139,13 +1140,12 @@ window.addEventListener('resize', () => { if (isE() || TAB === 'slip') fitEarly(
 let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
 const tvShort = t => !t ? '&nbsp;' : t.replace('Big Ten Network', 'BTN').replace(/^(ACC|SEC) Network/, '$1N').replace(/ Network\b/, '');
 function earlyTable(bs, Dd, money) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
-  return `<table class="blt be6${money ? ' pk' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th><th>${money ? 'My line' : 'Min'}</th><th>CLV</th><th>Units</th></tr>` +
+  return `<table class="blt be6${money ? ' pk' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '' : '<th>Min</th>'}<th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
       const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
-      const lg = b.mkt === 'spread' ? logo(b.side === 'home' ? b.home_logo : b.away_logo) : logo(b.away_logo) + logo(b.home_logo);
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : tvShort(b.tv && b.tv[0]);
-      return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag}</span></td>
-        ${money ? `<td class="pkc">${b.result === 'void' ? '—' : pickCell(b)}</td>` : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
+      return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span>${money ? `<span class="pkr">${b.result === 'void' ? '' : pickCell(b)}</span>` : TAB === 'both' ? '' : `<span class="tm2">${b.tag}</span>`}</td>
+        ${money ? '' : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
@@ -1302,7 +1302,7 @@ function myProfit(b) {           // a finished play at the line, price and size 
 }
 const lineLab = (b, v) => b.mkt === 'spread' ? fmtLine(v) : `${b.side === 'over' ? 'O' : 'U'} ${v}`;
 function pickCell(b) {           // line and price dropdowns (a see-through select over the label, so the phone never zooms in)
-  const k = pickOf(b), L0 = sideLine(b); if (b.result !== 'pending') return `<span class="pkd">${lineLab(b, k.l)}</span><span class="pkd">${fmtOdds(k.p)}</span>`;
+  const k = pickOf(b), L0 = sideLine(b); if (b.result !== 'pending') return k.set ? `<span class="pkd">You took ${lineLab(b, k.l)} (${fmtOdds(k.p)})</span>` : '';
   const Ls = [], Ps = []; for (let d = -6; d <= 6; d += .5) Ls.push(L0 + d); for (let v = -200; v <= 200; v++) if (v <= -101 || v >= 100) Ps.push(v);
   const box = (t, lab, vals, cur, own, f) => `<label class="pkb${cur === own ? '' : ' mine'}"><span>${lab}</span><i>▾</i><select data-k="${b.key}" data-t="${t}" aria-label="${t === 'l' ? 'Line you can get' : 'Price you can get'}">${vals.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${f(v)}${v === own ? ' •' : ''}</option>`).join('')}</select></label>`;
   return box('l', lineLab(b, k.l), Ls, k.l, L0, v => lineLab(b, v)) + box('p', fmtOdds(k.p), Ps.includes(b.price) ? Ps : [...Ps, b.price].sort((x, y) => x - y), k.p, b.price, fmtOdds);
