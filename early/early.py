@@ -58,12 +58,12 @@ TEST = [dict(key=["ncaab", "spread"], n=683, clv=0.0403, roi=0.1028),
 
 # ---- bet size ----
 # Half Kelly: stake = 0.5 x trust x edge x decimal odds / (decimal odds - 1), in units of 1% of bankroll, to the nearest half
-# unit, 0.5u to 5u. trust = the share of the predicted edge a market really delivers as closing line value. It starts at
+# unit, 1u to 5u. trust = the share of the predicted edge a market really delivers as closing line value. It starts at
 # what 2024-25 showed (spreads all of it, totals 60%; NHL had too few bets, so half) and moves with live closing CLV, the
 # starting value counting as much as TRUST_N live bets. Tested on 2025-26 and 2026-27 it beat flat units on ROI (10.5% /
 # 9.8% vs 8.7% / 7.5%); full Kelly added little growth for much deeper drawdowns.
 TRUST0 = {("ncaab", "spread"): 1.0, ("ncaab", "total"): 0.6, ("nhl", "total"): 0.5}
-TRUST_N, KELLY, U_MIN, U_MAX = 150, 0.5, 0.5, 5.0
+TRUST_N, KELLY, U_MIN, U_MAX = 150, 0.5, 1.0, 5.0
 
 
 def trust(sp, mk, bets=None):
@@ -435,6 +435,9 @@ def run(now=None):
             b["trust"] = TRUST0[(b["sport"], b["mkt"])]
             b["units"] = units_of(b["edge"], b["price"], b["trust"])
             b["profit"] = None if b["profit"] is None else round(b["profit"] * b["units"], 4)
+        if b["units"] < U_MIN:             # sized under an older, lower minimum
+            b["profit"] = None if b["profit"] is None else round(b["profit"] * U_MIN / b["units"], 4)
+            b["units"] = U_MIN
     G = {sp: games(sp) for sp in MARKETS}
     if not st.get("replayed"):
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
