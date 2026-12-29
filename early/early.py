@@ -40,7 +40,7 @@ from vault.util import ET, am_dec, am_prob, load, ncdf, nppf, parse_t, save     
 
 DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
-P_BOTH = os.path.join(DIR, "both_clv.json")
+P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "both_posts.json")
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
@@ -473,7 +473,7 @@ def both_bets(bets, slip, G=None):
     """+Both: the plays locked by +Early AND Bet Slip on the same side. A play exists from the moment the second model locks
     it, so it takes that lock's line and price. Size = the average of the two models' sizes. A bet either one voided is out."""
     S, out = {(b["sport"], b["gid"], b["mkt"]): b for b in slip}, []
-    names = {(sp, g["id"]): [g[s].get("short") or g[s].get("name") for s in ("away", "home")] for sp in G or {} for g in G[sp]}
+    names = {(sp, g["id"]): [g[s].get("short") or g[s].get("name") for s in ("away", "home")] + [str(g[s]["id"]) for s in ("away", "home")] for sp in G or {} for g in G[sp]}
     for e in bets.values():
         s = S.get((e["sport"], e["gid"], e["mkt"]))
         if not s or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
@@ -482,9 +482,67 @@ def both_bets(bets, slip, G=None):
         u = (e["units"] + s["units"]) / 2
         b.update(key=f"both|{e['sport']}|{e['gid']}|{e['mkt']}", profit=None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4), units=u,
                  u_early=e["units"], u_slip=s["units"], our_line=s.get("fair"), replay=bool(e.get("replay")))
-        b["away_name"], b["home_name"] = names.get((e["sport"], e["gid"])) or (e["away"], e["home"])     # Cukey_ and the Posts tab read these
+        b["away_name"], b["home_name"], b["away_id"], b["home_id"] = names.get((e["sport"], e["gid"])) or (e["away"], e["home"], "", "")     # Cukey_ and the Posts tab read these
         out.append(b)
     return sorted(out, key=lambda b: (b["date"], b["start"], b["key"]))
+
+
+def write_post(b, teams, lg):
+    """A +Both play's write-up, filled in from a template: date, play, units, why, pace, efficiency and Elo. No AI. The reason given
+    is always one the numbers back up. teams: {id: ratings row} and lg: league averages, both from Bet Slip's Ratings (Cukey's run)."""
+    n = lambda x: "PK" if x == 0 else f"{x:+g}"
+    tot, h = b["mkt"] == "total", 1 if b["side"] == "home" else -1
+    pr, u, ours = f"({b['price']:+.0f})", f"{b['units']:g}u", b.get("our_line")
+    ours = None if ours is None else round(ours if tot else h * ours, 1)
+    A, H = teams.get(b["away_id"]), teams.get(b["home_id"])
+    day = datetime.fromisoformat(b["start"]).strftime("%a, %b %-d")
+    pair = lambda k, lab, f="{:.1f}", avg=None: f"{lab}: {b['away']} {f.format(A[k])}, {b['home']} {f.format(H[k])}" + (f" (avg {avg:.1f})" if avg else "")
+    ok = bool(A and H and lg)
+    if tot:
+        over = b["side"] == "over"
+        play, sg = f"{b['away_name']}/{b['home_name']} {'o' if over else 'u'}{b['line']:g} {pr}", 1 if over else -1
+        why, eff = "We expect this one to go " + ("over." if over else "under."), "adj_o"
+        if ok:
+            pace, off, dfn = sg * (A["tempo"] + H["tempo"] - 2 * lg["tempo"]), sg * ((A["adj_o"] + H["adj_o"]) / 2 - lg["lg"]), sg * ((A["adj_d"] + H["adj_d"]) / 2 - lg["lg"])
+            if pace >= 1.5:
+                why = "We expect a fast pace to push this over." if over else "We expect a slow pace to keep this under."
+            elif max(off, dfn) >= 1:
+                eff = "adj_o" if off >= dfn else "adj_d"
+                adj = {("adj_o", 1): "efficient", ("adj_d", 1): "soft", ("adj_o", -1): "inefficient", ("adj_d", -1): "strong"}[(eff, sg)]
+                side, x = "offense" if eff == "adj_o" else "defense", [(sg * (t[eff] - lg["lg"]), nm) for t, nm in ((A, b["away_name"]), (H, b["home_name"]))]
+                who = f"two {adj} {side}s" if min(x)[0] > 0 else f"{max(x)[1]}'s {adj} {side}"          # both teams only if it's true of both
+                why = f"We expect {who} to " + ("push this over." if over else "keep this under.")
+        if ours is not None:
+            why += f" Our number: {ours:g}."
+        stats = [pair("tempo", "Pace", avg=lg["tempo"]), pair(eff, "Off eff" if eff == "adj_o" else "Def eff", avg=lg["lg"])] if ok else []
+    else:
+        team, s = b["home_name"] if h == 1 else b["away_name"], h * b["line"]
+        play = f"{team} {n(s)} {pr}"
+        why = f"We like {team} at this number."
+        if ours is not None:
+            if ours < 0:
+                why = f"We expect {team} to win by about {-ours:g}" + (f", more than the {-s:g} they're laying." if s < 0 else f", and they're getting {s:g}." if s > 0 else ".")
+            else:
+                why = f"We expect {team} to keep it close. Our number: {n(ours)}."
+        stats = [pair("adj_em", "Net eff", "{:+.1f}"), pair("adj_o", "Off eff", avg=lg["lg"]), pair("tempo", "Pace", avg=lg["tempo"])] if ok else []
+    if ok:
+        stats.append(pair("elo", "Elo", "{:.0f}"))
+    head = f"{VC.SPORTS[b['sport']]['label']} 🏀\n{day}\n\n{play} | {u}\n\n{why}"
+    while stats and len(head + "\n\n" + "\n".join(stats)) + 1 > 280:         # 280 characters, the emoji counting as 2
+        stats.pop(-2 if len(stats) > 1 else 0)
+    return head + ("\n\n" + "\n".join(stats) if stats else "")
+
+
+def add_posts(X, slip, now):
+    """Write each play's post once, the moment it's on +Both, and keep it: the stats stay as they were at the lock."""
+    P, new = load(P_POSTS, {}) or {}, 0
+    teams, lg = {str(t["id"]): t for t in ((slip.get("teams") or {}).get("ncaab") or [])}, (slip.get("leagues") or {}).get("ncaab") or slip.get("league")
+    for b in X:
+        if b["key"] not in P and parse_t(b["start"]) > now:        # never written after the fact
+            P[b["key"]], new = dict(text=write_post(b, teams, lg), at=now.isoformat(timespec="minutes")), new + 1
+        b["post"] = (P.get(b["key"]) or {}).get("text")
+    if new:
+        save(P_POSTS, P)
 
 
 def clv_series(path, now, B):
@@ -503,7 +561,9 @@ def clv_series(path, now, B):
 
 def export(now, bets, G=None):
     B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
-    X = both_bets(bets, (load(os.path.join(CK, "docs", "slip.json"), {}) or {}).get("bets") or [], G)
+    slip = load(os.path.join(CK, "docs", "slip.json"), {}) or {}
+    X = both_bets(bets, slip.get("bets") or [], G)
+    add_posts(X, slip, now)
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
