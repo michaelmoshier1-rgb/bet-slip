@@ -66,7 +66,7 @@ nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;backgroun
 #master button{height:36px;border:0;background:transparent;border-radius:10px;font-size:15px;font-weight:700;padding:0 6px}
 #master button.on{background:#3a3a3d;color:var(--gold);border:0;font-weight:800}
 @media(max-width:350px){#tabs button{padding:7px 2px;font-size:12px}#tabs{gap:5px}}
-.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:43%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:12.5%}.blt.be6 th:nth-child(5){width:15.5%}   /* the price is part of the bet: YALE +6.5 (-107) */
+.blt.be6 th:nth-child(1){width:15%}.blt.be6 th:nth-child(2){width:46.5%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:12.5%}.blt.be6 th:nth-child(5){width:15.5%}   /* the price is part of the bet: YALE +6.5 (-107) */
 .blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
 .blt.be6 td.bet .lg{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:3px}.blt.be6 td{font-size:11.5px}.blt.be6 td.bet .bt{font-size:12.5px}.blt.be6 td.mn{color:var(--aqua);font-weight:700}
 #ebody td,#ebody th,#ebody .bt,#ebody .tv,#ebody .tm2,#ebody summary span{text-overflow:clip}
@@ -332,6 +332,11 @@ details.mdl .body{padding:0 12px 12px}
 .bkbar .bkin:focus-within{border-color:var(--gold)}.bkbar input{width:82px;min-width:0;background:transparent;border:0;outline:0;color:var(--text,#fff);font:700 16px/26px inherit;font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
 .bkbar .bk1{margin-left:auto;color:var(--muted);font-size:10.5px;font-weight:400}.bkbar .bk1 b{color:var(--gold);font-weight:400;font-variant-numeric:tabular-nums}
 .ud{display:block;color:var(--muted);font-size:10px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:none}
+.blt.be6 tr.bl td:first-child{font-size:10px;padding-left:8px;padding-right:1px}.blt.be6 th:first-child{padding-left:8px}.blt.be6 .tv{font-size:8.5px}
+.blt.pk th:nth-child(1){width:14.5%}.blt.pk th:nth-child(2){width:39%}.blt.pk th:nth-child(3){width:18%;text-align:center}.blt.pk th:nth-child(4){width:13%}.blt.pk th:nth-child(5){width:15.5%}
+.blt.pk td.pkc{padding:5px 2px;text-align:center}.pkb{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;height:21px;margin:2px 0;background:#1c1c20;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:600;color:#e8e8ea;font-variant-numeric:tabular-nums}
+.pkb i{font-style:normal;font-size:8px;color:var(--muted)}.pkb.mine{border-color:rgba(64,224,208,.6);color:var(--aqua)}.pkb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.pkd{display:block;font-size:11px;color:var(--muted);line-height:1.45}.ps{font-style:normal;color:#ff5000}
 </style>
 </head>
 <body>
@@ -504,7 +509,7 @@ const PRICE_PTS = {spread: 21.2, total: 31.3};   // same as the model (slip.py):
 function unitsAt(b, L, pr) {   // the model's price-adjusted gap at the locked number, plus the points you gain or give up at
   if (b.gap == null || b.sport !== 'ncaab' || !MINGAP[b.mkt]) return null;   // line L, and the price change, priced the way the
   const dl = b.mkt === 'spread' || b.side === 'under' ? L - sideLine(b) : sideLine(b) - L;     // model prices it
-  const eff = (b.egap ?? b.gap) + dl - (beOf(pr) - beOf(b.price)) * PRICE_PTS[b.mkt];
+  const eff = b.gap + dl - (beOf(pr) - beOf(-110)) * PRICE_PTS[b.mkt];        // slip.py egap()
   const U = (b.mkt === 'spread' ? D_.spread_units : D_.total_units) || [[0, 1]];
   return {eff, u: eff < MINGAP[b.mkt] ? 0 : U.find(([lo]) => eff >= lo)[1], big: eff > MAXGAP[b.mkt]};
 }
@@ -988,7 +993,7 @@ function renderLog(m, D) {
     const dc = !g ? 'dpend' : s.u > 0.0001 ? 'dup' : s.u < -0.0001 ? 'ddn' : '';
     return `<details class="day ${dc}" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
       ${isE() ? earlyTable(bs, D) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>CLV</th><th>Units</th></tr>
-      ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${b.tv && b.tv.length ? b.tv[0] : '&nbsp;'}</span></td>
+      ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${tvShort(b.tv && b.tv[0])}</span></td>
         <td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag || ''}</span></td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
@@ -1125,24 +1130,23 @@ function fitEarly() {
   root.querySelectorAll('td .bt, td .tv, td .tm2, .be6 td, .be6 th, .agt td, .agt th, .spt td, .spt th').forEach(el => {
     el.style.fontSize = ''; el.style.whiteSpace = '';
     if (!el.clientWidth) return;                 // inside a closed day: fitted when it opens
-    const tv = el.classList.contains('tv');
     let fs = parseFloat(getComputedStyle(el).fontSize);
-    if (tv && el.scrollWidth > el.clientWidth * 1.2) { el.style.whiteSpace = 'normal'; el.style.overflowWrap = 'anywhere'; }   // long network names take two lines
     while (el.scrollWidth > el.clientWidth && fs > 4) { fs -= 0.25; el.style.fontSize = fs + 'px'; }
   });
 }
 document.addEventListener('toggle', () => { if (isE() || TAB === 'slip') requestAnimationFrame(fitEarly); }, true);
 window.addEventListener('resize', () => { if (isE() || TAB === 'slip') fitEarly(); });
 let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
+const tvShort = t => !t ? '&nbsp;' : t.replace('Big Ten Network', 'BTN').replace(/^(ACC|SEC) Network/, '$1N').replace(/ Network\b/, '');
 function earlyTable(bs, Dd, money) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
-  return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
+  return `<table class="blt be6${money ? ' pk' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th><th>${money ? 'My line' : 'Min'}</th><th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
       const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
       const lg = b.mkt === 'spread' ? logo(b.side === 'home' ? b.home_logo : b.away_logo) : logo(b.away_logo) + logo(b.home_logo);
-      const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : (b.tv[0] || '&nbsp;');
+      const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : tvShort(b.tv && b.tv[0]);
       return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag}</span></td>
-        <td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
-        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : b.units + 'u'}</span>${money && b.result !== 'void' ? (sg => `<span class="ud" data-u="${g ? b.profit : b.units}" data-s="${sg}">${(v => v && sg + v)(unit$(g ? b.profit : b.units))}</span>`)(!g || !b.profit ? '' : b.profit > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
+        ${money ? `<td class="pkc">${b.result === 'void' ? '—' : pickCell(b)}</td>` : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
+        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
@@ -1271,14 +1275,46 @@ function drawEarly(m, Dd, now) {
 }
 // +Both: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
 const UNIT_BOTH = .02, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
-const bk$ = v => { const w = v >= 100 || v % 1 === 0; return '$' + v.toLocaleString('en-US', {minimumFractionDigits: w ? 0 : 2, maximumFractionDigits: w ? 0 : 2}); };
-const unit$ = u => myBank() > 0 ? bk$(Math.round(Math.abs(u) * UNIT_BOTH * myBank() * 100) / 100) : '';
+const bk$ = v => '$' + Math.round(v).toLocaleString('en-US');      // whole dollars
+const unit$ = u => myBank() > 0 ? bk$(Math.abs(u) * UNIT_BOTH * myBank()) : '';
 const bankBar = () => `<div class="bkbar"><label for="bk">Bankroll</label><span class="bkin">$<input id="bk" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${myBank() ? myBank().toLocaleString('en-US') : ''}"></span><span class="bk1">1u = <b>${unit$(1) || '$—'}</b></span></div>`;
+// What each model would bet at line L, price pr. +BetSlip: points from its number to the line, less what the price costs (unitsAt).
+// +Early: expected CLV there if the line closes at its number, half Kelly times its trust. 0 = that model would pass.
+const pairOf = b => ({s: ((D_ && D_.bets) || []).find(x => x.gid === b.gid && x.mkt === b.mkt && x.side === b.side), e: ((DE && DE.bets) || []).find(x => x.gid === b.gid && x.mkt === b.mkt && x.side === b.side)});
+const favor = (b, L) => b.mkt === 'spread' || b.side === 'under' ? L - sideLine(b) : sideLine(b) - L;      // points better for us than the locked number
+function earlyAt(e, L, pr) {
+  const sd = (SDS[e.sport] || {})[e.mkt], q = ncdf(nppf(beOf(e.price) + e.edge) + favor(e, L) / sd), be = beOf(pr), edge = q - be;
+  return edge < .01 ? 0 : Math.min(10, Math.max(1, Math.round(.5 * (e.trust ?? 1) * edge / (1 - be) / DE.unit_pct)));
+}
+function slipAt(x, L, pr) { const r = unitsAt(x, L, pr); return !r || r.big ? 0 : r.u; }
+function bothAt(b, L, pr) {      // the average of the two; at a model's own locked line and price it's the size it locked
+  const {s, e} = pairOf(b); if (!s || !e) return b.units;
+  const own = (x, f) => L === sideLine(x) && pr === x.price ? x.units : f(x, L, pr);
+  return (own(s, slipAt) + own(e, earlyAt)) / 2;
+}
+const pickOf = b => { const k = PICK[b.key] || {}, l = k.l ?? sideLine(b), p = k.p ?? b.price; return {l, p, set: l !== sideLine(b) || p !== b.price}; };
+const myUnits = b => { const k = pickOf(b); return k.set ? bothAt(b, k.l, k.p) : b.units; };
+function myProfit(b) {           // a finished play at the line, price and size you picked
+  const k = pickOf(b); if (!k.set) return b.profit;
+  const m = /(-?\d+) - \D*(-?\d+)$/.exec(b.final || ''); if (!m) return b.profit;
+  const a = +m[1], h = +m[2], d = b.mkt === 'total' ? (b.side === 'over' ? a + h - k.l : k.l - a - h) : (b.side === 'home' ? h - a : a - h) + k.l, be = beOf(k.p);
+  return d === 0 ? 0 : myUnits(b) * (d > 0 ? (1 - be) / be : -1);
+}
+const lineLab = (b, v) => b.mkt === 'spread' ? fmtLine(v) : `${b.side === 'over' ? 'O' : 'U'} ${v}`;
+function pickCell(b) {           // line and price dropdowns (a see-through select over the label, so the phone never zooms in)
+  const k = pickOf(b), L0 = sideLine(b); if (b.result !== 'pending') return `<span class="pkd">${lineLab(b, k.l)}</span><span class="pkd">${fmtOdds(k.p)}</span>`;
+  const Ls = [], Ps = []; for (let d = -6; d <= 6; d += .5) Ls.push(L0 + d); for (let v = -200; v <= 200; v++) if (v <= -101 || v >= 100) Ps.push(v);
+  const box = (t, lab, vals, cur, own, f) => `<label class="pkb${cur === own ? '' : ' mine'}"><span>${lab}</span><i>▾</i><select data-k="${b.key}" data-t="${t}" aria-label="${t === 'l' ? 'Line you can get' : 'Price you can get'}">${vals.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>${f(v)}${v === own ? ' •' : ''}</option>`).join('')}</select></label>`;
+  return box('l', lineLab(b, k.l), Ls, k.l, L0, v => lineLab(b, v)) + box('p', fmtOdds(k.p), Ps.includes(b.price) ? Ps : [...Ps, b.price].sort((x, y) => x - y), k.p, b.price, fmtOdds);
+}
+function bindPicks(e) {
+  e.querySelectorAll('.pkb select').forEach(x => x.onchange = () => { PICK[x.dataset.k] = {...(PICK[x.dataset.k] || {}), [x.dataset.t]: +x.value}; savePick(); render(); });
+}
 function bindBank(e) {
   const i = e.querySelector('#bk'); if (!i) return;
   i.onfocus = () => i.select(); i.onkeydown = ev => { if (ev.key === 'Enter') i.blur(); };
   i.oninput = () => { const v = Math.max(0, parseFloat(i.value.replace(/[^0-9.]/g, '')) || 0); keep('bs2_bank', v);
-    e.querySelector('.bk1 b').textContent = unit$(1) || '$—'; e.querySelectorAll('.ud').forEach(d => { const v = unit$(+d.dataset.u); d.textContent = v && (d.dataset.s || '') + v; }); fitEarly(); };
+    e.querySelector('.bk1 b').textContent = unit$(1) || '$—'; e.querySelectorAll('.ud').forEach(d => { const v = +d.dataset.u ? unit$(+d.dataset.u) : ''; d.textContent = v && (d.dataset.s || '') + v; }); fitEarly(); };
   i.onblur = () => { i.value = myBank() ? myBank().toLocaleString('en-US') : ''; };
 }
 const typing = () => (document.activeElement || {}).id === 'bk';      // don't redraw under the keyboard
@@ -1287,10 +1323,10 @@ function drawPlays(e, Dd, now) {      // Today and Pending boxes, then Today's C
   const dc = !bs.length ? '' : !g ? 'dpend' : t.u > 0.0001 ? 'dup' : t.u < -0.0001 ? 'ddn' : 'dpend';
   const later = combined().filter(b => b.date > Dd && b.result === 'pending');       // locked already, for games after today
   const pendingBox = `<details class="day${later.length ? ' dpend' : ''}" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length ? later.length + ' open' : ''}</span></summary>
-    ${later.length ? earlyTable(later, Dd) : '<div class="empty" style="padding:4px 14px 14px">Nothing locked for later dates yet.</div>'}</details>`;
+    ${later.length ? earlyTable(later, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">Nothing locked for later dates yet.</div>'}</details>`;
   e.innerHTML = (TAB === 'both' ? bankBar() : '') + `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
     ${bs.length ? earlyTable(bs, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
-  fitBets(e); bindBank(e);
+  fitBets(e); bindBank(e); bindPicks(e);
   e.querySelectorAll('details.day').forEach(x => x.addEventListener('toggle', () => { if (x.dataset.p) POPEN = x.open; else EOPEN = x.open; }));
   drawClvTodayCombined(ymd(now));
 }
