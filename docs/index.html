@@ -333,6 +333,7 @@ details.mdl .body{padding:0 12px 12px}
 .bkbar .bk1{margin-left:auto;color:var(--muted);font-size:10.5px;font-weight:400}.bkbar .bk1 b{color:#8fd3ff;font-weight:400;font-variant-numeric:tabular-nums}
 .ud{display:block;color:var(--muted);font-size:10px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:none}
 .blt.be6 td.bet .bt{white-space:nowrap}.blt.be6 tr.bl td:first-child{font-size:10px;padding-left:8px;padding-right:1px}.blt.be6 th:first-child{padding-left:8px}.blt.be6 .tv{font-size:8.5px}
+.blt.lg4 th:nth-child(1){width:15.5%}.blt.lg4 th:nth-child(2){width:52.5%}.blt.lg4 th:nth-child(3){width:15%}.blt.lg4 th:nth-child(4){width:17%}
 .blt.pk th:nth-child(1){width:15.5%}.blt.pk th:nth-child(2){width:46%}.blt.pk th:nth-child(3){width:8.5%}.blt.pk th:nth-child(4){width:14%}.blt.pk th:nth-child(5){width:16%}
 .blt.pk td.ckc{text-align:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}.ck{display:inline-block;box-sizing:border-box;width:19px;height:19px;border:1.5px solid #6b6b72;border-radius:50%;vertical-align:middle}
 .ck.on{border-color:#00c805;background:#00c805 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.8 8.4l2.8 2.8 5.6-6' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
@@ -995,7 +996,7 @@ function renderLog(m, D) {
     const s = summ(bs), g = s.w + s.l + s.p;
     const dc = !g ? 'dpend' : s.u > 0.0001 ? 'dup' : s.u < -0.0001 ? 'ddn' : '';
     return `<details class="day ${dc}" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
-      ${isE() ? earlyTable(bs, D) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>CLV</th><th>Units</th></tr>
+      ${isE() ? earlyTable(bs, D, false, true) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>CLV</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${tvShort(b.tv && b.tv[0])}</span></td>
         <td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag || ''}</span></td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
@@ -1141,13 +1142,13 @@ document.addEventListener('toggle', () => { if (isE() || TAB === 'slip') request
 window.addEventListener('resize', () => { if (isE() || TAB === 'slip') fitEarly(); });
 let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
 const tvShort = t => !t ? '&nbsp;' : t.replace('Big Ten Network', 'BTN').replace(/^(ACC|SEC) Network/, '$1N').replace(/ Network\b/, '');
-function earlyTable(bs, Dd, money) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
-  return `<table class="blt be6${money ? ' pk' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '<th></th>' : '<th>Min</th>'}<th>CLV</th><th>Units</th></tr>` +
+function earlyTable(bs, Dd, money, log) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
+  return `<table class="blt be6${money ? ' pk' : log ? ' lg4' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '<th></th>' : log ? '' : '<th>Min</th>'}<th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
       const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : tvShort(b.tv && b.tv[0]);
       return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span>${money ? `<span class="pkr">${b.result === 'void' ? '' : pickCell(b)}</span>` : TAB === 'both' ? '' : `<span class="tm2">${b.tag}</span>`}</td>
-        ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
+        ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : log ? '' : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
