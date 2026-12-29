@@ -354,7 +354,7 @@ details.mdl .body{padding:0 12px 12px}
   <h1 class="logo"><i role="img" aria-label="logo"></i></h1>
   <div class="meta" id="meta">Loading…</div>
 </header>
-<nav id="master"><button data-m="both">+Both</button><button data-m="slip">+BetSlip</button><button data-m="early">+Early</button><button data-m="posts">Posts</button></nav>
+<nav id="master"><button data-m="both">+Cukey</button><button data-m="slip">+BetSlip</button><button data-m="early">+Early</button><button data-m="posts">Posts</button></nav>
 <nav id="tabs"><button data-t="slip">Plays</button><button data-t="log">Bet Log</button><button data-t="res">Results</button><button data-t="model">Models</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
@@ -362,7 +362,7 @@ details.mdl .body{padding:0 12px 12px}
 const REPO = 'michaelmoshier1-rgb/cukey';
 const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'https://michaelmoshier1-rgb.github.io/cukey/slip.json'];   // repo copy first: current even when Pages publishing fails
 let DE = null;                      // the +Early tab's own bets (early.json in this repo); every other tab reads D_
-const isE = () => TAB === 'early' || TAB === 'both';          // +Both = plays locked by +Early and Bet Slip on the same side; same views as +Early
+const isE = () => TAB === 'early' || TAB === 'both';          // +Cukey = plays locked by +Early and Bet Slip on the same side; same views as +Early
 const isP = () => TAB === 'posts', mTab = () => isE() || isP() ? TAB : 'slip';
 const ED = () => TAB === 'both' || isP() ? (DE && DE.both) : DE;
 const src = () => isE() || isP() ? (ED() || {bets: []}) : D_;
@@ -1160,10 +1160,10 @@ function earlyTable(bs, Dd, money, log) {   // Tip / Bet / Price / Min / CLV / U
         ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : log ? '' : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
-// ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
+// ---- Posts: ready-to-copy posts for +Cukey plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
 const nm = b => b.mkt === 'total' ? `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line}` : `${b.side === 'home' ? b.home_name : b.away_name} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
-const plays = () => ((DE && DE.both && DE.both.bets) || []).map(b => ({...b, res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: '+Both', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
+const plays = () => ((DE && DE.both && DE.both.bets) || []).map(b => ({...b, res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: '+Cukey', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
 const WINTXT = {};
 const C = x => x.charAt(0).toUpperCase() + x.slice(1);
 const OPEN = ['Never a doubt.', 'Cukey always knows. 🥒', 'Pickled to perfection.', 'Dill with it.', 'Brine time. 🥒',
@@ -1199,7 +1199,7 @@ const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tu
   'Never chase, always cash.', 'Cheers from Cukey.', 'More where that came from.'];
 const CHEERS = [];                       // 25 openers x 20 closers = 500 lines, plus a rotating sign-off
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
-function counts(b) { return b.start >= '2026-12-29'; }   // every +Both play since Cukey_ switched to it, win or lose, written up or not
+function counts(b) { return b.start >= '2026-12-29'; }   // every +Cukey play since Cukey_ switched to it, win or lose, written up or not
 function winPosts() {                   // graded WINS from Cukey_ plays, today's card + yesterday's (6 AM rollover)
   const out = [], used = new Set(), usedO = new Set(), usedC = new Set(), usedK = new Set();
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
@@ -1257,7 +1257,7 @@ let RECAP = '', RECAP0 = '';
 function postsList(none) {
   const now = Date.now();
   const open = plays().filter(b => b.result === 'pending' && new Date(b.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start));
-  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a +Both play locks, and disappears at tip-off.</div>';
+  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a +Cukey play locks, and disappears at tip-off.</div>';
   return open.map(b => { const w = b.post ? {text: b.post} : null;
     return `<div class="panel post"><div class="ph"><span>${tm(b.start)} · ${b.mname} · ${b.units}u</span>${w ? `<button class="cpy" data-k="${b.key}">Copy</button>` : ''}</div>
       ${w ? `<pre class="ptxt" id="pt-${b.key.replace(/\W/g, '')}">${w.text.replace(/</g, '&lt;')}</pre><div class="pmeta">${w.text.length}/280</div>`
@@ -1285,7 +1285,7 @@ function drawEarly(m, Dd, now) {
   else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
   else drawPlays(e, Dd, now);
 }
-// +Both: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
+// +Cukey: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
 const UNIT_BOTH = .02, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
 const bk$ = v => '$' + Math.round(v).toLocaleString('en-US');      // whole dollars
 const unit$ = u => myBank() > 0 ? bk$(Math.abs(u) * UNIT_BOTH * myBank()) : '';
@@ -1385,10 +1385,10 @@ function earlyCompare() {      // +Early vs Bet Slip on games since the same dat
   const row = (n, s) => `<tr><td class="l">${n}</td><td class="w">${s.n.toLocaleString()}</td><td class="w">${s.w == null ? '—' : rec(s)}</td><td>${pc(s.clv)}</td><td>${pc(s.roi)}</td></tr>`;
   const both = TAB === 'both', X = both ? ED().bets || [] : [], E = DE.bets || [], B = ((D_ && D_.bets) || []).filter(b => b.date >= DE.since && !b.track), nr = E.filter(b => b.replay).length;
   const box = (title, e, b, t, x) => `<div class="panel spb"><h3>${title}</h3><table class="spt"><colgroup><col class="c1" style="width:28%"><col><col><col><col></colgroup><tr><th class="l"></th><th>Bets</th><th>Record</th><th>CLV</th><th>ROI</th></tr>
-    ${both ? row('+Both', flat(x)) : ''}${row('+Early', flat(e))}${b.length ? row('Bet Slip', flat(b)) : ''}${t ? row('Backtest', t) : ''}</table></div>`;
+    ${both ? row('+Cukey', flat(x)) : ''}${row('+Early', flat(e))}${b.length ? row('Bet Slip', flat(b)) : ''}${t ? row('Backtest', t) : ''}</table></div>`;
   const live = DE.live_from ? new Date(DE.live_from).toLocaleString('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'launch';
   if (both) return ED().live_markets.map(k => box(mkLbl(k), E.filter(b => gk(b) === k), B.filter(b => gk(b) === k), (ED().test || {})[k], X.filter(b => gk(b) === k))).join('') +
-    `<div class="legend2">Games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly. <b>+Both</b> is every play +Early and Bet Slip locked on the same side. It counts from the second lock, at that line and price. ${X.filter(b => b.replay).length} of its ${X.length} bets come from +Early's replay, not live locks. Backtest = plays both models agreed on in 2025-26 and this season to Dec 7, at opening lines.<br><br><b>+Both bet size.</b> The average of the two models' sizes for that play: 5u on +Early and 6u on Bet Slip is 5.5u.</div>`;
+    `<div class="legend2">Games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly. <b>+Cukey</b> is every play +Early and Bet Slip locked on the same side. It counts from the second lock, at that line and price. ${X.filter(b => b.replay).length} of its ${X.length} bets come from +Early's replay, not live locks. Backtest = plays both models agreed on in 2025-26 and this season to Dec 7, at opening lines.<br><br><b>+Cukey bet size.</b> The average of the two models' sizes for that play: 5u on +Early and 6u on Bet Slip is 5.5u.</div>`;
   return (DE.live_markets || []).map(k => box(mkLbl(k), E.filter(b => gk(b) === k), B.filter(b => gk(b) === k), (DE.test || {})[k])).join('') +
     `<div class="legend2">Both models, games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly (both models size their bets, so their Results tabs differ). +Early's first ${nr} bets are a replay: what its rules would have locked, at lines recorded at the time, predicting each game from earlier games only. How long after open it bets was partly set from these same weeks, so the live bets, from ${live}, matter more. Backtest = 2025-26 and this season to Dec 28 at opening lines; it overlaps the replay. Neutral-court spreads are never bet: ESPN's feed often lists them for the wrong team.<br><br><b>+Early bet size.</b> Half Kelly: the bigger the expected edge, the bigger the bet, from 1u to 10u, with 1u = 0.5% of bankroll. On a big slate, keep the day's total to about 60u. Each market's edge is first cut to what it has really delivered: now ${Object.entries(DE.trust || {}).map(([k, v]) => `${mkLbl(k)} ${Math.round(v * 100)}%`).join(', ')}. Those shares move with live CLV.</div>`;
 }
