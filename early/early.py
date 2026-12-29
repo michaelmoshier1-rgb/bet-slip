@@ -6,7 +6,8 @@ makes the opening price worth MIN_CLV or more after the vig. NCAAB spreads, NCAA
 Inputs (all as of the morning before the game, exactly as backtested): team strength read off this season's earlier closing
 and opening lines, KenPom-style and points ratings, Elo, luck, schedule strength, how each team's lines have been
 moving, covering and going over lately, rest, slate size, and the gap between the opening
-moneyline and the opening spread. A ridge regression and a gradient-boosted tree model are averaged, refit daily.
+moneyline and the opening spread. NHL totals also need +All's NHL totals model (Cukey's fair total, from goals and shots
+ratings) to be on the same side of the line: fair_gap. A ridge regression and a gradient-boosted tree model are averaged, refit daily.
 
 Cukey (read only) records the lines every 15 minutes; this checks it for a new reading about once a minute.
 Lock rules: 8 AM-midnight ET, only while the line is still at its opening number with a price no more than 2% worse,
@@ -33,7 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CK = os.environ.get("CUKEY_DIR") or os.path.join(os.path.dirname(ROOT), "cukey")
 sys.dont_write_bytecode = True
 sys.path.insert(0, CK)
-from vault import config as VC, ratings as RT, slip_ratings as SR      # noqa: E402  (Cukey's own code, read only)
+from vault import config as VC, fair as FM, ratings as RT, slip_ratings as SR      # noqa: E402  (Cukey's own code, read only)
 from vault.model import _q_over, clv_of, clv_ev, cur_of, norm, pois_lam, side_q      # noqa: E402
 from vault.util import ET, am_dec, am_prob, load, ncdf, nppf, parse_t, save      # noqa: E402
 
@@ -54,7 +55,7 @@ REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip
 # Shown on the Compare view next to the real record.
 TEST = [dict(key=["ncaab", "spread"], n=530, clv=0.0279, roi=0.0934),
         dict(key=["ncaab", "total"], n=1825, clv=0.0403, roi=0.0784),
-        dict(key=["nhl", "total"], n=274, clv=0.0377, roi=0.0134)]
+        dict(key=["nhl", "total"], n=217, clv=0.0437, roi=0.0951)]
 
 
 # ---- bet size ----
@@ -258,7 +259,8 @@ def features(sp, G, now=None):
             f["mkt_tmv"] = np.mean([x[1] for x in L]) if len(L) > 50 else 0.0
             f["mkt_mv"] = np.mean([x[0] for x in L]) if len(L) > 50 else 0.0
             y = {mk: g["_c"][i] - g["_o"][i] for i, mk in enumerate(("spread", "total")) if g["_c"][i] is not None and not (mk == "spread" and g["_rev"])}
-            rows.append(dict(id=g["id"], d=g["start"][:10], f=f, y=y, done=(g.get("result") or {}).get("hs") is not None))
+            rows.append(dict(id=g["id"], d=g["start"][:10], f=f, y=y, done=(g.get("result") or {}).get("hs") is not None,
+                             goals=sum(g["result"][k] for k in ("hs", "as")) if (g.get("result") or {}).get("hs") is not None else None))
         pend += by[d]
     return rows
 
@@ -291,6 +293,17 @@ def fit(rows, sp, mk, asof):
                            subsample=0.7, subsample_freq=1, colsample_bytree=0.5, reg_lambda=20, objective="huber", alpha=2.0, verbose=-1, n_jobs=2,
                            random_state=1).fit(X, y, sample_weight=w)
     return lambda R: (rd.predict(Z(_X(R, cols))) + gb.predict(_X(R, cols))) / 2 * s
+
+
+def fair_gap(rows, asof):
+    """NHL totals: the fair total from Cukey's NHL totals model (+All's), minus the opener. Goals and shots ratings and
+    back-to-backs, weighted by what actual scores have been; refit daily on earlier games. Row -> gap, 0 if too early."""
+    x = lambda f: [1.0, f["eff_sum"] or 0.0, (f["t_pts"] or 0.0) + f["ot"], (f["b2bh"] or 0.0) + (f["b2ba"] or 0.0)]
+    tr = [r for r in rows if r["goals"] is not None and r["d"] < asof and r["f"]["rgames"] >= 3]
+    if len(tr) < FM.MIN_GAMES:
+        return lambda r: 0.0
+    w = FM._fit([x(r["f"]) for r in tr], [r["goals"] for r in tr], FM.RIDGE)
+    return lambda r: float(np.dot(w, x(r["f"])) - r["f"]["ot"]) if r["f"]["rgames"] else 0.0
 
 
 def edges(sp, mk, cur, target):
@@ -333,7 +346,7 @@ def _due(g, sp, mk, now, have):
     return (cur, o) if cur[0] == o[0] and None not in (cur[1], cur[2], o[1], o[2]) else None
 
 
-def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None):
+def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None, gap=None):
     """The bet at this line (cur), given its opener (o) and the predicted move to the close; None if it isn't worth it."""
     if mk == "spread" and not trusted_side(g, f or {}):
         return None
@@ -344,6 +357,8 @@ def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None):
     i = 1 if side in ("home", "over") else 2
     if e < MIN_CLV or am_prob(cur[i]) - am_prob(o[i]) > PRICE_TOL:
         return None
+    if sp == "nhl" and (gap or 0.0) * (1 if side == "over" else -1) <= 0:
+        return None                       # NHL totals: +All's fair total has to be on the same side of the line
     tr = TRUST0[(sp, mk)] if tr is None else tr
     h, a, target = g["home"], g["away"], implied(sp, mk, o) + move
     return dict(key=f"early|{sp}|{g['id']}|{mk}", sport=sp, gid=g["id"], mkt=mk, date=g["start"][:10], start=g["start"], side=side, line=cur[0], price=price,
@@ -352,12 +367,14 @@ def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None):
                 result="pending", profit=None, clv=None, live_clv=None, close_final=False, graded_at=None)
 
 
-def backfill(now, bets, G):
+def backfill(now, bets, G, only=None):
     """One time, at launch: the bets these exact rules would have locked for games from REPLAY_FROM (the first day Bet
     Slip had bets), at the lines Cukey recorded, with the model refit each day on only the games finished before it.
     Marked replay=True. Ratings and trends are frozen the day before each game, so nothing later leaks in."""
     n = 0
     for sp, mks in MARKETS.items():
+        if only and sp != only:
+            continue
         rows = features(sp, G[sp], now)
         by = {r["id"]: r for r in rows}
         for mk in mks:
@@ -375,9 +392,9 @@ def backfill(now, bets, G):
                     if t.hour >= QUIET_BEFORE and t < parse_t(g["start"]) - timedelta(minutes=5) and None not in (cur[1], cur[2], o[1], o[2]):
                         jobs[t.strftime("%Y-%m-%d")].append((t, g, cur, o))
             for d in sorted(jobs):
-                pred = fit(rows, sp, mk, d)
+                pred, gap = fit(rows, sp, mk, d), fair_gap(rows, d) if sp == "nhl" else None
                 for t, g, cur, o in sorted(jobs[d], key=lambda j: j[0]):
-                    b = decide(sp, mk, g, cur, o, float(pred([by[g["id"]]])[0]), t, True, f=by[g["id"]]["f"])
+                    b = decide(sp, mk, g, cur, o, float(pred([by[g["id"]]])[0]), t, True, f=by[g["id"]]["f"], gap=gap and gap(by[g["id"]]))
                     if b and mk == "spread" and reversed_open(g):         # nobody could have bet it at that number
                         continue
                     if b and b["key"] not in bets:
@@ -401,8 +418,9 @@ def scan(now, bets, G):
             if not r:
                 continue
             if (FITS.get((sp, mk)) or [None])[0] != today:
-                FITS[(sp, mk)] = (today, fit(rows, sp, mk, today))
-            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets), f=r["f"])
+                FITS[(sp, mk)] = (today, fit(rows, sp, mk, today), fair_gap(rows, today) if sp == "nhl" else None)
+            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets), f=r["f"],
+                       gap=FITS[(sp, mk)][2] and FITS[(sp, mk)][2](r))
             if not b:
                 continue
             key = b["key"]
@@ -488,6 +506,11 @@ def run(now=None):
         bets = {k: b for k, b in bets.items() if not b.get("replay")}
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
         st.update(replayed=now.isoformat(timespec="minutes"), replay_v=REPLAY_V)
+        save(os.path.join(DIR, "state.json"), st)
+    if not st.get("nhl_v2"):                     # Dec 29: NHL totals need +All's fair total to agree. Only the NHL replay is redone
+        bets = {k: b for k, b in bets.items() if not (b["sport"] == "nhl" and b.get("replay"))}
+        print("early: NHL replayed under the agreement rule:", backfill(now, bets, G, only="nhl"), "bets")
+        st["nhl_v2"] = now.isoformat(timespec="minutes")
         save(os.path.join(DIR, "state.json"), st)
     n = scan(now, bets, G)
     refresh(now, bets, G)
