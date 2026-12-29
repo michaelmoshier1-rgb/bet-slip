@@ -48,11 +48,12 @@ QUIET_BEFORE = 8
 HCA = {"ncaab": 3.0, "nhl": 0.2}
 MIN_PRIOR = {"ncaab": 300, "nhl": 40}
 HALF_LIFE = 45.0
+REPLAY_V = 2          # 2: reversed openers removed, no neutral-court spreads (Dec 28)
 REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip had bets
 # The walk-forward test this went live on (2025-26 and 2026-27 to Dec 28, never trained on).
 # Shown on the Compare view next to the real record.
-TEST = [dict(key=["ncaab", "spread"], n=683, clv=0.0403, roi=0.1028),
-        dict(key=["ncaab", "total"], n=1810, clv=0.0399, roi=0.0863),
+TEST = [dict(key=["ncaab", "spread"], n=530, clv=0.0279, roi=0.0934),
+        dict(key=["ncaab", "total"], n=1825, clv=0.0403, roi=0.0784),
         dict(key=["nhl", "total"], n=274, clv=0.0377, roi=0.0134)]
 
 
@@ -120,6 +121,31 @@ def implied(sp, mk, cur):
     return (-cur[0] if mk == "spread" else cur[0]) + sdof(sp, mk) * nppf(q)
 
 
+def reversed_open(g):
+    """True when a game's opening spread was listed for the wrong team. ESPN sometimes has the two teams swapped (nearly
+    always on neutral courts) until it corrects itself, often on game day: USU +8.5 all day, then -9.5 (Dec 21 2026). The
+    close is the corrected one. Real moves don't look like this: the same size line, on the other team."""
+    o, c = quote(g, "espn_open", "spread"), quote(g, "close", "spread")
+    S = [x for x in g.get("snaps") or [] if x[1] is not None]
+    for a, b in zip(S, S[1:]):                                   # the moment it flipped: same number, other team, prices swapped too
+        if a[1] * b[1] < 0 and abs(a[1] + b[1]) <= 1 and (abs(a[1]) >= 2.5 or (a[2] == b[3] and a[3] == b[2] and a[2] != a[3])):
+            return True
+    if not o or not c or o[0] is None or c[0] is None or o[0] * c[0] >= 0:
+        return False
+    gap, off = abs(o[0] - c[0]), abs(o[0] + c[0])
+    return off <= gap / 2.5 and gap >= (3 if g.get("neutral") else 7)
+
+
+def trusted_side(g, f):
+    """Can we be sure which team a new spread belongs to? Never on a neutral court (that's where ESPN swaps the teams, and
+    those lines tested at +20% fake CLV). Elsewhere, not when our ratings have the other team favored by a wide margin."""
+    if g.get("neutral"):
+        return False
+    v = [f[k] + f["om"] for k in ("g_mkc", "g_kp") if f.get(k) is not None]
+    m = sum(v) / len(v) if v else None
+    return m is None or not (m * f["om"] < 0 and abs(m - f["om"]) >= 6)
+
+
 # ---------------- inputs ----------------
 def _solve(prev, d, hca, key):
     """Team strengths (margin and total) solved from earlier games' lines; recent games count more."""
@@ -162,6 +188,7 @@ def features(sp, G, now=None):
             g[k] = [implied(sp, m, quote(g, src, m)) for m in ("spread", "total", "ml")]
             if sp == "nhl":             # the puck line is always 1.5, so the moneyline is the margin
                 g[k][0] = None if g[k][2] is None else VC.SPORTS["nhl"]["sd"] * nppf(g[k][2])
+        g["_rev"] = sp != "nhl" and reversed_open(g)
         by[g["_d"]].append(g)
     hist, prev, pend, moves, sea, rows = collections.defaultdict(list), [], [], [], None, []
     neg = lambda x: None if x is None else -x
@@ -175,7 +202,7 @@ def features(sp, G, now=None):
             if res.get("hs") is None:
                 continue
             o, c = g["_o"], g["_c"]
-            mv = c[0] - o[0] if None not in (c[0], o[0]) else None
+            mv = c[0] - o[0] if None not in (c[0], o[0]) and not g["_rev"] else None      # a reversed opener isn't a line move
             tm = c[1] - o[1] if None not in (c[1], o[1]) else None
             cv = res["hs"] - res["as"] - c[0] if c[0] is not None else None
             ou = res["hs"] + res["as"] - c[1] if c[1] is not None else None
@@ -184,7 +211,7 @@ def features(sp, G, now=None):
             if mv is not None and tm is not None:
                 moves.append((mv, tm))
             if None not in (c[0], c[1], o[0], o[1]):
-                prev.append(g)
+                prev.append(dict(g, _o=[c[0], o[1], c[2]]) if g["_rev"] else g)
         pend = [x for x in pend if x["_d"] >= d - 1]
         K = (_solve(prev, d, hca, "_c"), _solve(prev, d, hca, "_o")) if len(prev) >= MIN_PRIOR[sp] else None
         for g in by[d]:
@@ -226,7 +253,7 @@ def features(sp, G, now=None):
             L = moves[-150:]
             f["mkt_tmv"] = np.mean([x[1] for x in L]) if len(L) > 50 else 0.0
             f["mkt_mv"] = np.mean([x[0] for x in L]) if len(L) > 50 else 0.0
-            y = {mk: g["_c"][i] - g["_o"][i] for i, mk in enumerate(("spread", "total")) if g["_c"][i] is not None}
+            y = {mk: g["_c"][i] - g["_o"][i] for i, mk in enumerate(("spread", "total")) if g["_c"][i] is not None and not (mk == "spread" and g["_rev"])}
             rows.append(dict(id=g["id"], d=g["start"][:10], f=f, y=y, done=(g.get("result") or {}).get("hs") is not None))
         pend += by[d]
     return rows
@@ -302,8 +329,10 @@ def _due(g, sp, mk, now, have):
     return (cur, o) if cur[0] == o[0] and None not in (cur[1], cur[2], o[1], o[2]) else None
 
 
-def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None):
+def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None):
     """The bet at this line (cur), given its opener (o) and the predicted move to the close; None if it isn't worth it."""
+    if mk == "spread" and not trusted_side(g, f or {}):
+        return None
     E = edges(sp, mk, cur, implied(sp, mk, o) + move) if implied(sp, mk, o) is not None else []
     if not E:
         return None
@@ -333,7 +362,7 @@ def backfill(now, bets, G):
                 S = [x for x in g.get("snaps") or [] if cur_of(x, mk)]
                 o = quote(g, "espn_open", mk)
                 if (g["start"][:10] < REPLAY_FROM or not S or not o or g["id"] not in by or not g.get("first_seen") or g["first_seen"] >= S[0][0]
-                        or f"early|{sp}|{g['id']}|{mk}" in bets):
+                        or f"early|{sp}|{g['id']}|{mk}" in bets or S[0][0] >= LIVE_FROM["at"]):
                     continue
                 for x in S:                                       # the first reading, then any change inside the window
                     t, cur = parse_t(x[0]), cur_of(x, mk)
@@ -344,7 +373,9 @@ def backfill(now, bets, G):
             for d in sorted(jobs):
                 pred = fit(rows, sp, mk, d)
                 for t, g, cur, o in sorted(jobs[d], key=lambda j: j[0]):
-                    b = decide(sp, mk, g, cur, o, float(pred([by[g["id"]]])[0]), t, True)
+                    b = decide(sp, mk, g, cur, o, float(pred([by[g["id"]]])[0]), t, True, f=by[g["id"]]["f"])
+                    if b and mk == "spread" and reversed_open(g):         # nobody could have bet it at that number
+                        continue
                     if b and b["key"] not in bets:
                         bets[b["key"]] = b
                         n += 1
@@ -367,7 +398,7 @@ def scan(now, bets, G):
                 continue
             if (FITS.get((sp, mk)) or [None])[0] != today:
                 FITS[(sp, mk)] = (today, fit(rows, sp, mk, today))
-            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets))
+            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets), f=r["f"])
             if not b:
                 continue
             key = b["key"]
@@ -385,6 +416,9 @@ def refresh(now, bets, G):
         if not g or (b["result"] != "pending" and b["close_final"]):
             continue
         b["tv"] = g.get("tv") or b.get("tv")
+        if b["mkt"] == "spread" and reversed_open(g):         # the feed had the teams swapped: the bet never existed at that line
+            b.update(result="void", profit=0.0, clv=None, live_clv=None, close_final=True, reversed=True, graded_at=now.isoformat(timespec="minutes"))
+            continue
         mk, c, res = b["mkt"], quote(g, "close", b["mkt"]), g.get("result") or {}
         if c and not b["close_final"] and parse_t(g["start"]) <= now:
             v = clv_of(mk, b["sport"], b["side"], b["cur"], c)
@@ -438,9 +472,10 @@ def run(now=None):
             b["profit"] = None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4)
             b.update(units=u, sizing=SIZING)
     G = {sp: games(sp) for sp in MARKETS}
-    if not st.get("replayed"):
+    if st.get("replay_v") != REPLAY_V:           # rules or data handling changed: rebuild the replay, keep every live bet
+        bets = {k: b for k, b in bets.items() if not b.get("replay")}
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
-        st["replayed"] = now.isoformat(timespec="minutes")
+        st.update(replayed=now.isoformat(timespec="minutes"), replay_v=REPLAY_V)
         save(os.path.join(DIR, "state.json"), st)
     n = scan(now, bets, G)
     refresh(now, bets, G)
