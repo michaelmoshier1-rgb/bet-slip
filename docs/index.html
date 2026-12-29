@@ -1151,14 +1151,13 @@ const tvShort = t => !t ? '&nbsp;' : t.replace('Big Ten Network', 'BTN').replace
 // which way a play's CLV moved since the last run (same arrows as Today's CLV). No move, or closing line already in: no arrow
 const clvDir = (b, c) => { if (b.close_final) return ''; const d = b.prev_clv == null ? 0 : Math.round(c * 10000) - Math.round(b.prev_clv * 10000);
   return d ? `<span class="cdr" style="color:var(--${d > 0 ? 'green' : 'red'})">${d > 0 ? '▲' : '▼'}</span>` : ''; };
-function earlyTable(bs, Dd, money, log) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it. Min only on +BetSlip's Plays
-  const noMin = log || TAB === 'early';
-  return `<table class="blt be6${money ? ' pk' : noMin ? ' lg4' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '<th></th>' : noMin ? '' : '<th>Min</th>'}<th>CLV</th><th>Units</th></tr>` +
+function earlyTable(bs, Dd, money, log) {   // Tip / Bet (price) / CLV / Units: Plays and Bet Log both use it.
+  return `<table class="blt be6${money ? ' pk' : ' lg4'}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '<th></th>' : ''}<th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
-      const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
+      const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), later = b.date > Dd;
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : tvShort(b.tv && b.tv[0]);
       return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span>${money ? `<span class="pkr">${b.result === 'void' ? '' : pickCell(b)}</span>` : TAB === 'both' ? '' : `<span class="tm2">${b.tag}</span>`}</td>
-        ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : noMin ? '' : `<td class="mn">${w == null ? '—' : fmtOdds(w)}</td>`}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
+        ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : ''}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Cukey plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
