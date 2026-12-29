@@ -70,7 +70,7 @@ nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;backgroun
 .blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
 .blt.be6 td.bet .lg{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:3px}.blt.be6 td{font-size:11.5px}.blt.be6 td.bet .bt{font-size:12.5px}.blt.be6 td.mn{color:var(--aqua);font-weight:700}
 #ebody td,#ebody th,#ebody .bt,#ebody .tv,#ebody .tm2,#ebody summary span{text-overflow:clip}
-#esub{padding:0 0 6px;margin:0 auto 4px}
+#esub{padding:0 0 6px;margin:0 auto 4px}@media(max-width:560px){#esub{gap:6px}#esub button{padding:7px 2px;font-size:clamp(11px,3.3vw,13px)}}
 nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:800}
 .hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
 .hero.up{border-color:rgba(0,200,5,.45)}.hero.down{border-color:rgba(255,80,0,.45)}
@@ -750,11 +750,11 @@ function projection(E) {   // next 30 days at the model's tested pace and CLV, 1
   const recent = dl.filter(x => new Date(x.d + 'T12:00') >= since), rn = recent.reduce((a, x) => a + x.n, 0);
   const span = Math.max(1, (last - new Date(dl[0].d + 'T12:00')) / 864e5 + 1);
   const rate = rn ? rn / 60 : n / span, dec = 1 + 100 / 110, be = 1 / dec;
-  const ev = (be + E.clv) * dec - 1, n30 = rate * 30, mu = n30 * ev, sd = Math.sqrt(n30) * .95;
+  const ev = (be + E.clv) * dec - 1, n30 = rate * 30, mu = n30 * ev * (E.avgU || 1), sd = Math.sqrt(n30) * .95 * (E.rmsU || 1);   // +Early passes its bet sizes
   return {rate, ev, mu, lo: mu - 1.645 * sd, hi: mu + 1.645 * sd};
 }
 function confPanel(r) {
-  const E = r.E, hist = (D.history || []).filter(x => x.sport === r.sp && x.mkt === r.mk && x.p != null).sort((a, b) => a.date.localeCompare(b.date));
+  const E = r.E, hist = (r.hist || D.history || []).filter(x => x.sport === r.sp && x.mkt === r.mk && x.p != null).sort((a, b) => a.date.localeCompare(b.date));
   const p = E.p, prev = hist.length > 1 ? hist[hist.length - 2].p : null, arr = p == null || prev == null || p === prev ? '' : p > prev ? '▲' : '▼';
   const pj = projection(E);
   return `<div class="panel mpan"><div class="mhd"><div><div class="mtt">Model confidence</div><div class="msb">${(E.clv_n || 0).toLocaleString()} bets</div></div>
@@ -767,7 +767,7 @@ function confPanel(r) {
 }
 function drawConf(r) {
   const el = document.getElementById(`cf-${r.sp}-${r.mk}`); if (!el) return;
-  const hist = (D.history || []).filter(x => x.sport === r.sp && x.mkt === r.mk && x.p != null).sort((a, b) => a.date.localeCompare(b.date));
+  const hist = (r.hist || D.history || []).filter(x => x.sport === r.sp && x.mkt === r.mk && x.p != null).sort((a, b) => a.date.localeCompare(b.date));
   const W = Math.max(300, el.clientWidth || 600), H = 220, L = 42, R = 46, T = 12, B = 24, today = new Date(); today.setHours(12, 0, 0, 0);
   const t0 = hist.length ? new Date(hist[0].date + 'T12:00').getTime() : today.getTime() - 864e5, tn = today.getTime(), t1 = tn + 30 * 864e5;
   const x = t => L + (W - L - R) * (t - t0) / (t1 - t0), y = v => T + (H - T - B) * (1 - v);
@@ -1162,7 +1162,7 @@ let ESUB = (() => { try { return localStorage.getItem('bs2_esub') || 'slip'; } c
 // +Early: nothing is ever cut off. Any cell or line wider than its space shrinks until all of it shows.
 function fitEarly() {
   const root = document.getElementById('ebody'); if (!root) return;
-  root.querySelectorAll('td .bt, td .tv, td .tm2, .be6 td, .be6 th, .spt td, .spt th').forEach(el => {
+  root.querySelectorAll('td .bt, td .tv, td .tm2, .be6 td, .be6 th, .agt td, .agt th, .spt td, .spt th').forEach(el => {
     el.style.fontSize = ''; el.style.whiteSpace = '';
     if (!el.clientWidth) return;                 // inside a closed day: fitted when it opens
     const tv = el.classList.contains('tv');
@@ -1186,12 +1186,13 @@ function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays 
 }
 function renderEarly(m, Dd, now) { drawEarly(m, Dd, now); fitEarly(); }
 function drawEarly(m, Dd, now) {
-  m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['cmp', 'Compare']].map(([k, n]) => `<button data-e="${k}" class="${k === ESUB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
+  m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['mod', 'Models'], ['cmp', 'Compare']].map(([k, n]) => `<button data-e="${k}" class="${k === ESUB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
   m.querySelectorAll('#esub button').forEach(b => b.onclick = () => { ESUB = b.dataset.e; keep('bs2_esub', ESUB); render(); });
   const e = document.getElementById('ebody');
   if (!DE) { e.innerHTML = '<div class="panel"><div class="empty">Loading…</div></div>'; return; }
   if (ESUB === 'log') renderLog(e, Dd);
   else if (ESUB === 'res') renderResults(e, Dd);
+  else if (ESUB === 'mod') renderEarlyModels(e);
   else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
   else {
     const bs = combined().filter(b => b.date === Dd), t = summ(bs), g = t.w + t.l + t.p;
@@ -1205,6 +1206,39 @@ function drawEarly(m, Dd, now) {
     e.querySelectorAll('details.day').forEach(x => x.addEventListener('toggle', () => { if (x.dataset.p) POPEN = x.open; else EOPEN = x.open; }));
     drawClvTodayCombined(ymd(now));
   }
+}
+// +Early's Models tab: Bet Slip's confidence cards, from +Early's own closed bets
+function earlyModel(k) {
+  const [sp, mk] = k.split('|'), all = (DE.bets || []).filter(b => gk(b) === k && b.result !== 'void');
+  const done = all.filter(b => b.close_final && b.clv != null).sort((a, b) => a.start.localeCompare(b.start));
+  const st = v => { const n = v.length; if (!n) return {n, clv: null, p: null}; const m = v.reduce((a, x) => a + x, 0) / n; if (n < 2) return {n, clv: m, p: null};
+    const se = Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / (n - 1) / n); return {n, clv: m, p: se > 0 ? ncdf(m / se) : null}; };
+  const hist = [], daily = []; let run = [];
+  [...new Set(done.map(b => b.date))].sort().forEach(d => { const v = done.filter(b => b.date === d).map(b => b.clv); run = run.concat(v); daily.push({d, n: v.length});
+    const s = st(run); if (s.p != null) hist.push({date: d, sport: sp, mkt: mk, p: s.p}); });
+  const T = st(run), U = all.map(b => b.units || 1), n = U.length || 1;
+  return {sp, mk, all, done, hist, E: {clv: T.clv, clv_n: T.n, p: T.p, daily, avgU: U.reduce((a, x) => a + x, 0) / n || 1, rmsU: Math.sqrt(U.reduce((a, x) => a + x * x, 0) / n) || 1}};
+}
+function earlySizePanel(r) {     // do bigger bets really beat the close by more?
+  const tr = (DE.trust || {})[r.sp + '|' + r.mk], pc = (v, d = 1) => v == null ? '<span style="color:var(--muted)">—</span>' : `<span class="${cls(v)}">${sgnP(v * 100, d)}%</span>`;
+  const row = (lab, bs, gold) => { const c = bs.filter(b => b.close_final && b.clv != null), s = summ(bs.map(b => ({...b, src: 'o'})));
+    const beat = c.length ? c.filter(b => b.clv > 0).length / c.length : null;
+    return `<tr><td class="l"${gold ? '' : ' style="color:var(--gold)"'}>${lab}</td><td>${bs.length}</td><td>${s.w}-${s.l}</td><td>${beat == null ? '—' : `<span class="${beat >= .5 ? 'up' : 'down'}">${Math.round(beat * 100)}%</span>`}</td><td>${pc(s.clv)}</td><td>${pc(s.roi)}</td></tr>`; };
+  const bands = [[1, 2, '1–2u'], [3, 4, '3–4u'], [5, 7, '5–7u'], [8, 10, '8–10u']].map(([a, b, l]) => [l, r.all.filter(x => x.units >= a && x.units <= b)]).filter(x => x[1].length);
+  return `<div class="panel mpan"><div class="mhd"><div><div class="mtt">By bet size</div><div class="msb">${r.all.length} bets · ${r.all.filter(b => b.replay).length} replay</div></div>
+      <div style="text-align:right"><div class="mbig" style="color:#6ea8fe">${tr == null ? '—' : Math.round(tr * 100) + '%'}</div><div class="msb">of its edge trusted</div></div></div>
+    <table class="agt ag6"><colgroup><col style="width:20%"><col style="width:13%"><col style="width:17%"><col style="width:18%"><col style="width:16%"><col style="width:16%"></colgroup><tr><th class="l">Size</th><th>Bets</th><th>Record</th><th>Beat close</th><th>CLV</th><th>ROI</th></tr>
+      ${row('All', r.all, 1)}${bands.map(([l, b]) => row(l, b)).join('')}</table></div>`;
+}
+function renderEarlyModels(e) {
+  const rows = (DE.live_markets || []).map(earlyModel).sort((a, b) => (b.E.p ?? -1) - (a.E.p ?? -1));
+  e.innerHTML = rows.map(r => { const id = 'e|' + r.sp + '|' + r.mk, p = r.E.p;
+    return `<details class="slot mdl" data-id="${id}" ${OPENM.has(id) ? 'open' : ''}><summary><span class="t mnm">${mkLbl(r.sp + '|' + r.mk)}</span><span class="mstk"><span class="mst active">Live</span></span><span class="s"></span>
+      <span class="mcf" style="color:${confCol(p)}">${p == null ? '—' : Math.round(p * 100) + '%'}</span><span class="chev">›</span></summary><div class="body"><div class="mbx"></div></div></details>`; }).join('') +
+    `<div class="legend2">Confidence is the chance the model truly beats the closing line after the vig, from every bet with a closing line since ${dayName(DE.since)}, replay bets included. The 30-day projection uses its real bet sizes.</div>`;
+  e.querySelectorAll('details.mdl').forEach((d, i) => { const r = rows[i], fill = () => { d.querySelector('.mbx').innerHTML = confPanel(r) + earlySizePanel(r); drawConf(r); fitEarly(); };
+    if (d.open) fill();
+    d.addEventListener('toggle', () => { if (d.open) { OPENM.add(d.dataset.id); fill(); } else OPENM.delete(d.dataset.id); }); });
 }
 function earlyCompare() {      // +Early vs Bet Slip on games since the same date, both at 1u a bet
   const pc = v => v == null ? '<span class="nil">—</span>' : `<span class="${cls(v)}">${sgnP(v * 100, 1)}%</span>`;
