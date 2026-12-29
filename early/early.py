@@ -449,11 +449,11 @@ LIVE_FROM = {}
 
 def export(now, bets):
     B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
-    day = (now - timedelta(hours=4)).strftime("%Y-%m-%d")
+    day = now.strftime("%Y-%m-%d")                 # calendar day, like the page: a new chart starts at 12:15 AM
     hist = load(P_CLV, {}) or {}
     v = [(b["clv"] if b["close_final"] else b["live_clv"], b["price"], b["close_final"], b["units"]) for b in B if b["date"] == day and b["result"] != "void"]
     v = [x for x in v if x[0] is not None]
-    if v:
+    if v and (now.hour, now.minute) >= (0, 15):
         hist.setdefault(day, []).append(dict(t=now.isoformat(timespec="minutes"), avg=round(float(np.mean([x[0] for x in v])), 4),
                                              xp=round(sum(clv_ev(c, p) * u for c, p, _, u in v), 3), n=len(v), final=sum(bool(x[2]) for x in v)))
         hist = {k: x for k, x in hist.items() if k >= (now - timedelta(days=3)).strftime("%Y-%m-%d")}
