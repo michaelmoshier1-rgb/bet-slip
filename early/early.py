@@ -568,7 +568,7 @@ def loop(minutes):
     end, last = time.time() + minutes * 60, None
     while time.time() < end:
         try:
-            if datetime.now(ET).hour >= QUIET_BEFORE or datetime.now(ET).hour < 2:      # to 2 AM: late games still grade
+            if last is None or datetime.now(ET).hour >= QUIET_BEFORE or datetime.now(ET).hour < 2:      # to 2 AM: late games still grade
                 _sh("git fetch -q --depth 1 origin main && git reset -q --hard origin/main", CK)
                 head = _sh("git rev-parse HEAD", CK).stdout.strip()
                 if head and head != last:
