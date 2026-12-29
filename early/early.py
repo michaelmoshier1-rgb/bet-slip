@@ -40,7 +40,7 @@ from vault.util import ET, am_dec, am_prob, load, ncdf, nppf, parse_t, save     
 
 DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
-P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "both_posts.json")
+P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.json")
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
@@ -479,11 +479,27 @@ def refresh(now, bets, G):
 LIVE_FROM = {}
 
 
+def names_of(G):
+    return {(sp, g["id"]): [g[s].get("short") or g[s].get("name") for s in ("away", "home")] + [str(g[s]["id"]) for s in ("away", "home")] for sp in G or {} for g in G[sp]}
+
+
+def shown(bets, G):
+    """The plays +Early lists: MIN_SHOW units and up, with what Cukey_ and the Posts tab read (team names, our number = the
+    close the model expects)."""
+    names, out = names_of(G), []
+    for b in bets:
+        if b["units"] >= MIN_SHOW:
+            b = dict(b, our_line=b.get("fair"))
+            b["away_name"], b["home_name"], b["away_id"], b["home_id"] = names.get((b["sport"], b["gid"])) or (b["away"], b["home"], "", "")
+            out.append(b)
+    return out
+
+
 def both_bets(bets, slip, G=None):
     """+Both: the plays locked by +Early AND Bet Slip on the same side. A play exists from the moment the second model locks
     it, so it takes that lock's line and price. Size = the average of the two models' sizes. A bet either one voided is out."""
     S, out = {(b["sport"], b["gid"], b["mkt"]): b for b in slip}, []
-    names = {(sp, g["id"]): [g[s].get("short") or g[s].get("name") for s in ("away", "home")] + [str(g[s]["id"]) for s in ("away", "home")] for sp in G or {} for g in G[sp]}
+    names = names_of(G)
     for e in bets.values():
         s = S.get((e["sport"], e["gid"], e["mkt"]))
         if not s or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
@@ -498,7 +514,7 @@ def both_bets(bets, slip, G=None):
 
 
 def write_post(b, teams, lg):
-    """A +Both play's write-up, filled in from a template: date, play, units, why, pace, efficiency and Elo. No AI. The reason given
+    """A +Early play's write-up, filled in from a template: date, play, units, why, pace, efficiency and Elo. No AI. The reason given
     is always one the numbers back up. teams: {id: ratings row} and lg: league averages, both from Bet Slip's Ratings (Cukey's run)."""
     n = lambda x: "PK" if x == 0 else f"{x:+g}"
     tot, h = b["mkt"] == "total", 1 if b["side"] == "home" else -1
@@ -507,7 +523,9 @@ def write_post(b, teams, lg):
     A, H = teams.get(b["away_id"]), teams.get(b["home_id"])
     day = datetime.fromisoformat(b["start"]).strftime("%a, %b %-d")
     pair = lambda k, lab, f="{:.1f}", avg=None: f"{lab}: {b['away']} {f.format(A[k])}, {b['home']} {f.format(H[k])}" + (f" (avg {avg:.1f})" if avg else "")
-    ok = bool(A and H and lg)
+    ok = bool(b["sport"] == "ncaab" and A and H and lg)          # the ratings are college teams only; ids repeat across sports
+    if ours is not None and (ours - b["line"] if tot else ours - h * b["line"]) * ((1 if b["side"] == "over" else -1) if tot else -1) <= 0:
+        ours = None                                                 # the edge is in the price, not the number: don't quote it
     if tot:
         over = b["side"] == "over"
         play, sg = f"{b['away_name']}/{b['home_name']} {'o' if over else 'u'}{b['line']:g} {pr}", 1 if over else -1
@@ -533,18 +551,18 @@ def write_post(b, teams, lg):
             if ours < 0:
                 why = f"We expect {team} to win by about {-ours:g}" + (f", more than the {-s:g} they're laying." if s < 0 else f", and they're getting {s:g}." if s > 0 else ".")
             else:
-                why = f"We expect {team} to keep it close. Our number: {n(ours)}."
+                why = f"We expect {team} to " + ("keep it close." if ours <= 12 else "stay inside this number.") + f" Our number: {n(ours)}."
         stats = [pair("adj_em", "Net eff", "{:+.1f}"), pair("adj_o", "Off eff", avg=lg["lg"]), pair("tempo", "Pace", avg=lg["tempo"])] if ok else []
     if ok:
         stats.append(pair("elo", "Elo", "{:.0f}"))
-    head = f"{VC.SPORTS[b['sport']]['label']} 🏀\n{day}\n\n{play} | {u}\n\n{why.rstrip('.')}"
+    head = f"{VC.SPORTS[b['sport']]['label']} {'🏒' if b['sport'] == 'nhl' else '🏀'}\n{day}\n\n{play} | {u}\n\n{why.rstrip('.')}"
     while stats and len(head + "\n\n" + "\n".join(stats)) + 1 > 280:         # 280 characters, the emoji counting as 2
         stats.pop(-2 if len(stats) > 1 else 0)
     return head + ("\n\n" + "\n".join(stats) if stats else "")
 
 
 def add_posts(X, slip, now):
-    """Write each play's post once, the moment it's on +Both, and keep it: the stats stay as they were at the lock."""
+    """Write each play's post once, the moment it locks, and keep it: the stats stay as they were at the lock."""
     P, new = load(P_POSTS, {}) or {}, 0
     teams, lg = {str(t["id"]): t for t in ((slip.get("teams") or {}).get("ncaab") or [])}, (slip.get("leagues") or {}).get("ncaab") or slip.get("league")
     for b in X:
@@ -573,9 +591,9 @@ def export(now, bets, G=None):
     B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
     slip = load(os.path.join(CK, "docs", "slip.json"), {}) or {}
     X = both_bets(bets, slip.get("bets") or [], G)
-    add_posts(X, slip, now)
     pair = {b["key"].replace("both|", "early|", 1) for b in X}          # +Early's side of each +Cukey play, any size: the line and price menus size from it
-    A, B = B, [b for b in B if b["units"] >= MIN_SHOW]
+    A, B = B, shown(B, G)
+    add_posts(B, slip, now)
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,

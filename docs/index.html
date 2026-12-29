@@ -364,7 +364,7 @@ const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'h
 let DE = null;                      // the +Early tab's own bets (early.json in this repo); every other tab reads D_
 const isE = () => TAB === 'early' || TAB === 'both';          // +Cukey = plays locked by +Early and Bet Slip on the same side; same views as +Early
 const isP = () => TAB === 'posts', mTab = () => isE() || isP() ? TAB : 'slip';
-const ED = () => TAB === 'both' || isP() ? (DE && DE.both) : DE;
+const ED = () => TAB === 'both' ? (DE && DE.both) : DE;
 const src = () => isE() || isP() ? (ED() || {bets: []}) : D_;
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
@@ -1160,10 +1160,10 @@ function earlyTable(bs, Dd, money, log) {   // Tip / Bet (price) / CLV / Units: 
         ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : ''}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
-// ---- Posts: ready-to-copy posts for +Cukey plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
+// ---- Posts: ready-to-copy posts for +Early plays, the same ones Cukey_ shows (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
 const nm = b => b.mkt === 'total' ? `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line}` : `${b.side === 'home' ? b.home_name : b.away_name} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
-const plays = () => ((DE && DE.both && DE.both.bets) || []).map(b => ({...b, res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: '+Cukey', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
+const plays = () => ((DE && DE.bets) || []).filter(b => b.result !== 'void').map(b => ({...b, res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: '+Early', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
 const WINTXT = {};
 const C = x => x.charAt(0).toUpperCase() + x.slice(1);
 const OPEN = ['Never a doubt.', 'Cukey always knows. 🥒', 'Pickled to perfection.', 'Dill with it.', 'Brine time. 🥒',
@@ -1199,7 +1199,7 @@ const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tu
   'Never chase, always cash.', 'Cheers from Cukey.', 'More where that came from.'];
 const CHEERS = [];                       // 25 openers x 20 closers = 500 lines, plus a rotating sign-off
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
-function counts(b) { return b.start >= '2026-12-29'; }   // every +Cukey play since Cukey_ switched to it, win or lose, written up or not
+function counts(b) { return b.start >= '2026-12-29T17:00'; }   // every +Early play since Cukey_ switched to it (Dec 29, 5 PM), win or lose; earlier ones were never on Cukey_ before tip
 function winPosts() {                   // graded WINS from Cukey_ plays, today's card + yesterday's (6 AM rollover)
   const out = [], used = new Set(), usedO = new Set(), usedC = new Set(), usedK = new Set();
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
@@ -1257,7 +1257,7 @@ let RECAP = '', RECAP0 = '';
 function postsList(none) {
   const now = Date.now();
   const open = plays().filter(b => b.result === 'pending' && new Date(b.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start));
-  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a +Cukey play locks, and disappears at tip-off.</div>';
+  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as an +Early play locks, and disappears at tip-off.</div>';
   return open.map(b => { const w = b.post ? {text: b.post} : null;
     return `<div class="panel post"><div class="ph"><span>${tm(b.start)} · ${b.mname} · ${b.units}u</span>${w ? `<button class="cpy" data-k="${b.key}">Copy</button>` : ''}</div>
       ${w ? `<pre class="ptxt" id="pt-${b.key.replace(/\W/g, '')}">${w.text.replace(/</g, '&lt;')}</pre><div class="pmeta">${w.text.length}/280</div>`
