@@ -1145,7 +1145,7 @@ let EOPEN = false, POPEN = false;   // both start closed; stay as you left them 
 const tvShort = t => !t ? '&nbsp;' : t.replace('Big Ten Network', 'BTN').replace(/^(ACC|SEC) Network/, '$1N').replace(/ Network\b/, '');
 // which way a play's CLV moved since the last run (same arrows as Today's CLV). No move, or closing line already in: no arrow
 const clvDir = (b, c) => { if (b.close_final) return ''; const d = b.prev_clv == null ? 0 : Math.round(c * 10000) - Math.round(b.prev_clv * 10000);
-  return d ? `<span class="cdr">${d > 0 ? '▲' : '▼'}</span>` : ''; };
+  return d ? `<span class="cdr" style="color:var(--${d > 0 ? 'green' : 'red'})">${d > 0 ? '▲' : '▼'}</span>` : ''; };
 function earlyTable(bs, Dd, money, log) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
   return `<table class="blt be6${money ? ' pk' : log ? ' lg4' : ''}"><tr><th class="l">Tip</th><th class="l">Bet</th>${money ? '<th></th>' : log ? '' : '<th>Min</th>'}<th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
