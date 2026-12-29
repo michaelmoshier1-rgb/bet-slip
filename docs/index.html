@@ -326,6 +326,11 @@ details.mdl .body{padding:0 12px 12px}
 .post.recap{border-color:rgba(255,214,10,.35)}
 .post.winpost{border:1.5px solid #30d158;box-shadow:0 0 0 1px rgba(48,209,88,.15)}
 @media(max-width:400px){#master button{font-size:13.5px;padding:0 3px}}
+.bkbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px 14px;margin:0 0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.bkbar .bkin{display:inline-flex;align-items:center;gap:3px;color:var(--muted);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:0 8px;min-width:0}
+.bkbar .bkin:focus-within{border-color:var(--gold)}.bkbar input{width:82px;min-width:0;background:transparent;border:0;outline:0;color:var(--text,#fff);font:700 16px/26px inherit;font-family:inherit;padding:0;font-variant-numeric:tabular-nums}
+.bkbar .bk1{margin-left:auto;color:var(--muted)}.bkbar .bk1 b{color:var(--gold);font-variant-numeric:tabular-nums}
+.ud{display:block;color:var(--muted);font-size:10px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums;text-shadow:none}
 </style>
 </head>
 <body>
@@ -1114,6 +1119,8 @@ let ESUB = (() => { try { return localStorage.getItem('bs2_esub') || 'slip'; } c
 // +Early: nothing is ever cut off. Any cell or line wider than its space shrinks until all of it shows.
 function fitEarly() {
   const root = document.getElementById('ebody'); if (!root) return;
+  root.querySelectorAll('td .ud').forEach(el => { el.style.fontSize = ''; if (!el.clientWidth) return;       // the $ line fits itself first, so it never squeezes the units
+    for (let f = 10; el.scrollWidth > el.clientWidth && f > 5; f -= .25) el.style.fontSize = f + 'px'; });
   root.querySelectorAll('td .bt, td .tv, td .tm2, .be6 td, .be6 th, .agt td, .agt th, .spt td, .spt th').forEach(el => {
     el.style.fontSize = ''; el.style.whiteSpace = '';
     if (!el.clientWidth) return;                 // inside a closed day: fitted when it opens
@@ -1126,7 +1133,7 @@ function fitEarly() {
 document.addEventListener('toggle', () => { if (isE() || TAB === 'slip') requestAnimationFrame(fitEarly); }, true);
 window.addEventListener('resize', () => { if (isE() || TAB === 'slip') fitEarly(); });
 let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
-function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
+function earlyTable(bs, Dd, money) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
   return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
       const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
@@ -1134,7 +1141,7 @@ function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays 
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : (b.tv[0] || '&nbsp;');
       return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text}</span><span class="tm2">${b.tag}</span></td>
         <td>${fmtOdds(b.price)}</td><td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
-        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : b.units + 'u'}</span></td></tr>`; }).join('') + `</table>`;
+        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : b.units + 'u'}</span>${money && b.result !== 'void' ? (sg => `<span class="ud" data-u="${g ? b.profit : b.units}" data-s="${sg}">${(v => v && sg + v)(unit$(g ? b.profit : b.units))}</span>`)(!g || !b.profit ? '' : b.profit > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
@@ -1261,15 +1268,28 @@ function drawEarly(m, Dd, now) {
   else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
   else drawPlays(e, Dd, now);
 }
+// +Both: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
+const UNIT_BOTH = .02, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
+const bk$ = v => { const w = v >= 100 || v % 1 === 0; return '$' + v.toLocaleString('en-US', {minimumFractionDigits: w ? 0 : 2, maximumFractionDigits: w ? 0 : 2}); };
+const unit$ = u => myBank() > 0 ? bk$(Math.round(Math.abs(u) * UNIT_BOTH * myBank() * 100) / 100) : '';
+const bankBar = () => `<div class="bkbar"><label for="bk">Bankroll</label><span class="bkin">$<input id="bk" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${myBank() ? myBank().toLocaleString('en-US') : ''}"></span><span class="bk1">1u = <b>${unit$(1) || '$—'}</b></span></div>`;
+function bindBank(e) {
+  const i = e.querySelector('#bk'); if (!i) return;
+  i.onfocus = () => i.select(); i.onkeydown = ev => { if (ev.key === 'Enter') i.blur(); };
+  i.oninput = () => { const v = Math.max(0, parseFloat(i.value.replace(/[^0-9.]/g, '')) || 0); keep('bs2_bank', v);
+    e.querySelector('.bk1 b').textContent = unit$(1) || '$—'; e.querySelectorAll('.ud').forEach(d => { const v = unit$(+d.dataset.u); d.textContent = v && (d.dataset.s || '') + v; }); fitEarly(); };
+  i.onblur = () => { i.value = myBank() ? myBank().toLocaleString('en-US') : ''; };
+}
+const typing = () => (document.activeElement || {}).id === 'bk';      // don't redraw under the keyboard
 function drawPlays(e, Dd, now) {      // Today and Pending boxes, then Today's CLV: every Plays tab
   const bs = combined().filter(b => b.date === Dd), t = summ(bs), g = t.w + t.l + t.p;
   const dc = !bs.length ? '' : !g ? 'dpend' : t.u > 0.0001 ? 'dup' : t.u < -0.0001 ? 'ddn' : 'dpend';
   const later = combined().filter(b => b.date > Dd && b.result === 'pending');       // locked already, for games after today
   const pendingBox = `<details class="day${later.length ? ' dpend' : ''}" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length ? later.length + ' open' : ''}</span></summary>
     ${later.length ? earlyTable(later, Dd) : '<div class="empty" style="padding:4px 14px 14px">Nothing locked for later dates yet.</div>'}</details>`;
-  e.innerHTML = `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
-    ${bs.length ? earlyTable(bs, Dd) : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
-  fitBets(e);
+  e.innerHTML = (TAB === 'both' ? bankBar() : '') + `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
+    ${bs.length ? earlyTable(bs, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
+  fitBets(e); bindBank(e);
   e.querySelectorAll('details.day').forEach(x => x.addEventListener('toggle', () => { if (x.dataset.p) POPEN = x.open; else EOPEN = x.open; }));
   drawClvTodayCombined(ymd(now));
 }
@@ -1683,14 +1703,14 @@ async function load() {
   if (!d) { document.getElementById('main').innerHTML = '<div class="err">Couldn\'t load Bet Slip. Pull to refresh.</div>'; return; }
   D_ = d; D = d;
   if (Array.isArray(d.live_markets) && d.live_markets.length) GROUPS = d.live_markets;
-  render();
+  if (!typing()) render();
   loadEarly();
 }
 async function loadEarly() {
   for (const u of ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/early.json', 'early.json']) {
     try { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) { DE = await r.json(); break; } } catch (e) {}
   }
-  if (mTab() !== 'slip') render();
+  if (mTab() !== 'slip' && !typing()) render();
 }
 // master tabs: +BetSlip reopens on whichever of its tabs you were on last
 let LASTB = (() => { try { return localStorage.getItem('bs2_lastb') || 'slip'; } catch (e) { return 'slip'; } })();
