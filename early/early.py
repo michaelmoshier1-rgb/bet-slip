@@ -527,7 +527,7 @@ def write_post(b, teams, lg):
         stats = [pair("adj_em", "Net eff", "{:+.1f}"), pair("adj_o", "Off eff", avg=lg["lg"]), pair("tempo", "Pace", avg=lg["tempo"])] if ok else []
     if ok:
         stats.append(pair("elo", "Elo", "{:.0f}"))
-    head = f"{VC.SPORTS[b['sport']]['label']} 🏀\n{day}\n\n{play} | {u}\n\n{why}"
+    head = f"{VC.SPORTS[b['sport']]['label']} 🏀\n{day}\n\n{play} | {u}\n\n{why.rstrip('.')}"
     while stats and len(head + "\n\n" + "\n".join(stats)) + 1 > 280:         # 280 characters, the emoji counting as 2
         stats.pop(-2 if len(stats) > 1 else 0)
     return head + ("\n\n" + "\n".join(stats) if stats else "")
