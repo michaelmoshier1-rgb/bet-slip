@@ -44,6 +44,8 @@ P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "both_po
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
+MIN_SHOW = 3          # +Early lists and counts plays of this many units and up (Mike, Dec 29; past ones too). Smaller ones are still
+                      # locked and kept in bets.json, because +Cukey takes every play both models lock, whatever its size
 MAX_AGE = {("ncaab", "total"): 20, ("nhl", "total"): 120, ("ncaab", "spread"): 240}     # minutes after the line went up
 PRICE_TOL = 0.02
 QUIET_BEFORE = 8
@@ -54,9 +56,10 @@ REPLAY_V = 2          # 2: reversed openers removed, no neutral-court spreads (D
 REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip had bets
 # The walk-forward test this went live on (2025-26 and 2026-27 to Dec 28, never trained on).
 # Shown on the Compare view next to the real record.
-TEST = [dict(key=["ncaab", "spread"], n=530, clv=0.0279, roi=0.0934),
-        dict(key=["ncaab", "total"], n=1825, clv=0.0403, roi=0.0784),
-        dict(key=["nhl", "total"], n=217, clv=0.0437, roi=0.0951)]
+# Plays of MIN_SHOW units and up only, at a flat 1u.
+TEST = [dict(key=["ncaab", "spread"], n=460, clv=0.0303, roi=0.0677),
+        dict(key=["ncaab", "total"], n=965, clv=0.0534, roi=0.1347),
+        dict(key=["nhl", "total"], n=73, clv=0.0515, roi=0.2526)]
 
 # +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
 TEST_BOTH = {"ncaab|spread": dict(n=118, clv=0.0828, roi=0.181), "ncaab|total": dict(n=558, clv=0.0596, roi=0.170)}
@@ -571,10 +574,12 @@ def export(now, bets, G=None):
     slip = load(os.path.join(CK, "docs", "slip.json"), {}) or {}
     X = both_bets(bets, slip.get("bets") or [], G)
     add_posts(X, slip, now)
+    pair = {b["key"].replace("both|", "early|", 1) for b in X}          # +Early's side of each +Cukey play, any size: the line and price menus size from it
+    A, B = B, [b for b in B if b["units"] >= MIN_SHOW]
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
-                             clv_today=clv_series(P_BOTH, now, X), bets=X)))
+                             clv_today=clv_series(P_BOTH, now, X), bets=X, early=[b for b in A if b["key"] in pair])))
 
 
 def run(now=None):
