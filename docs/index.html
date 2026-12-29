@@ -1219,19 +1219,19 @@ const CLOSE = [
   t => `We're collecting on ${t} and the market is still catching up.`,
   t => `${C(t)} never let it get too scary down the stretch.`,
   t => `Cash it: ${t} handled the job from start to finish.`,
-  t => `${C(t)} closed it out and the jar gets a little fuller.`,
+  t => `${C(t)} closed it out and the bankroll gets a little bigger.`,
   t => `Bag secured with ${t}, no sweat, no stress.`,
   t => `Pay the man. ${C(t)} hit and the post aged perfectly.`,
   t => `${C(t)} rewarded everyone who trusted the pickle today.`,
   t => `${C(t)} handled business while the public looked the other way.`,
-  t => `That's money on ${t}, and it's going straight into the jar.`,
+  t => `That's money on ${t}, and it's going straight into the bankroll.`,
   t => `${C(t)} did exactly what the numbers said they would.`,
-  t => `One more in the jar thanks to ${t}, and we're not done yet.`];
-const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tuned for tomorrow’s card.', 'The jar keeps filling up.',
+  t => `One more winner thanks to ${t}, and we're not done yet.`];
+const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tuned for tomorrow’s card.', 'The wins keep coming.',
   'Process over results, but the results are nice too.', 'See you tomorrow.', 'Ride with the pickle.', 'Keep it crunchy. 🥒',
   'Tail at your own risk, but you should.', 'Books hate this one trick.', 'Respect the brine.', 'Another day, another dill. 🥒',
   'The model stays hot.', 'Bank it and move on.', 'Pickle up, folks.', 'That’s how we do it.', 'Lock in for tomorrow. 🥒',
-  'Never chase, always cash.', 'Cheers from the Cukey jar.', 'More where that came from.'];
+  'Never chase, always cash.', 'Cheers from Cukey.', 'More where that came from.'];
 const CHEERS = [];                       // 25 openers x 20 closers = 500 lines, plus a rotating sign-off
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
 function counts(b) { return b.start >= '2026-12-29'; }   // every +Both play since Cukey_ switched to it, win or lose, written up or not
