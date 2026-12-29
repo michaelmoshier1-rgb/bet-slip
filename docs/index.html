@@ -1172,7 +1172,7 @@ function fitEarly() {
 }
 document.addEventListener('toggle', () => { if (TAB === 'early') requestAnimationFrame(fitEarly); }, true);
 window.addEventListener('resize', () => { if (TAB === 'early') fitEarly(); });
-let EOPEN = true;
+let EOPEN = true, POPEN = true;
 function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
   return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
@@ -1195,10 +1195,13 @@ function drawEarly(m, Dd, now) {
   else {
     const bs = combined().filter(b => b.date === Dd), t = summ(bs), g = t.w + t.l + t.p;
     const dc = !bs.length ? '' : !g ? 'dpend' : t.u > 0.0001 ? 'dup' : t.u < -0.0001 ? 'ddn' : 'dpend';
+    const later = combined().filter(b => b.date > Dd && b.result === 'pending');       // locked already, for games after today
+    const pendingBox = `<details class="day${later.length ? ' dpend' : ''}" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length ? later.length + ' open' : ''}</span></summary>
+      ${later.length ? earlyTable(later, Dd) : '<div class="empty" style="padding:4px 14px 14px">Nothing locked for later dates yet.</div>'}</details>`;
     e.innerHTML = `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
-      ${bs.length ? earlyTable(bs, Dd) : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + clvTodayPanel();
+      ${bs.length ? earlyTable(bs, Dd) : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
     fitBets(e);
-    const dt = e.querySelector('details.day'); dt.addEventListener('toggle', () => { EOPEN = dt.open; fitBets(e); });
+    e.querySelectorAll('details.day').forEach(x => x.addEventListener('toggle', () => { if (x.dataset.p) POPEN = x.open; else EOPEN = x.open; }));
     drawClvTodayCombined(ymd(now));
   }
 }
@@ -1211,7 +1214,7 @@ function earlyCompare() {      // +Early vs Bet Slip on games since the same dat
     ${row('+Early', flat(e))}${b.length ? row('Bet Slip', flat(b)) : ''}${t ? row('Backtest', t) : ''}</table></div>`;
   const live = DE.live_from ? new Date(DE.live_from).toLocaleString('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'launch';
   return (DE.live_markets || []).map(k => box(mkLbl(k), E.filter(b => gk(b) === k), B.filter(b => gk(b) === k), (DE.test || {})[k])).join('') +
-    `<div class="legend2">Both models, games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly (both models size their bets, so their Results tabs differ). +Early's first ${nr} bets are a replay: what its rules would have locked, at lines recorded at the time, predicting each game from earlier games only. How long after open it bets was partly set from these same weeks, so the live bets, from ${live}, matter more. Backtest = 2025-26 and this season to Dec 28 at opening lines; it overlaps the replay.<br><br><b>+Early bet size.</b> Half Kelly: the bigger the expected edge, the bigger the bet, from 1u to 5u, with 1u = 1% of bankroll. On a big slate, keep the day's total to about 30u. Each market's edge is first cut to what it has really delivered: now ${Object.entries(DE.trust || {}).map(([k, v]) => `${mkLbl(k)} ${Math.round(v * 100)}%`).join(', ')}. Those shares move with live CLV.</div>`;
+    `<div class="legend2">Both models, games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly (both models size their bets, so their Results tabs differ). +Early's first ${nr} bets are a replay: what its rules would have locked, at lines recorded at the time, predicting each game from earlier games only. How long after open it bets was partly set from these same weeks, so the live bets, from ${live}, matter more. Backtest = 2025-26 and this season to Dec 28 at opening lines; it overlaps the replay.<br><br><b>+Early bet size.</b> Half Kelly: the bigger the expected edge, the bigger the bet, from 1u to 10u, with 1u = 0.5% of bankroll. On a big slate, keep the day's total to about 60u. Each market's edge is first cut to what it has really delivered: now ${Object.entries(DE.trust || {}).map(([k, v]) => `${mkLbl(k)} ${Math.round(v * 100)}%`).join(', ')}. Those shares move with live CLV.</div>`;
 }
 function clvTodayPanel() {
   return `<div class="panel" id="p3" style="margin-top:28px">

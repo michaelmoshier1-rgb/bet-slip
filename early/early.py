@@ -12,7 +12,7 @@ Cukey (read only) records the lines every 15 minutes; this checks it for a new r
 Lock rules: 8 AM-midnight ET, only while the line is still at its opening number with a price no more than 2% worse,
 and only this long after it went up: NCAAB totals 20 min (their edge is gone by 30), NHL totals 2h, NCAAB spreads 4h.
 One side per game and market. Bet size: half Kelly on the expected edge, times how far that market's predicted edge
-can be trusted (see units_of); 1u = 1% of bankroll. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
+can be trusted (see units_of); 1u = 0.5% of bankroll. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
 rules at Cukey's recorded lines (replay=True, see backfill), live bets after that.
 
 Shown on the page's +Early tab. Separate from Bet Slip's own model, which runs inside Cukey and is unchanged.
@@ -57,13 +57,14 @@ TEST = [dict(key=["ncaab", "spread"], n=683, clv=0.0403, roi=0.1028),
 
 
 # ---- bet size ----
-# Half Kelly: stake = 0.5 x trust x edge x decimal odds / (decimal odds - 1), in units of 1% of bankroll, to the nearest half
-# unit, 1u to 5u. trust = the share of the predicted edge a market really delivers as closing line value. It starts at
+# Half Kelly: stake = 0.5 x trust x edge x decimal odds / (decimal odds - 1), in units of 0.5% of bankroll, to the nearest
+# whole unit, 1u to 10u (the original 0.5u-5u scale of 1% units, doubled so the smallest bet is 1u: same stakes). trust = the share of the predicted edge a market really delivers as closing line value. It starts at
 # what 2024-25 showed (spreads all of it, totals 60%; NHL had too few bets, so half) and moves with live closing CLV, the
 # starting value counting as much as TRUST_N live bets. Tested on 2025-26 and 2026-27 it beat flat units on ROI (10.5% /
 # 9.8% vs 8.7% / 7.5%); full Kelly added little growth for much deeper drawdowns.
 TRUST0 = {("ncaab", "spread"): 1.0, ("ncaab", "total"): 0.6, ("nhl", "total"): 0.5}
-TRUST_N, KELLY, U_MIN, U_MAX = 150, 0.5, 1.0, 5.0
+TRUST_N, KELLY, UNIT_PCT, U_MIN, U_MAX = 150, 0.5, 0.005, 1.0, 10.0
+SIZING = 2         # bump when the size rule changes: bets sized under an older version are resized once
 
 
 def trust(sp, mk, bets=None):
@@ -77,7 +78,7 @@ def trust(sp, mk, bets=None):
 
 def units_of(edge, price, tr):
     d = am_dec(price)
-    return min(U_MAX, max(U_MIN, round(100 * KELLY * tr * edge * d / (d - 1) * 2) / 2))
+    return min(U_MAX, max(U_MIN, float(round(KELLY * tr * edge * d / (d - 1) / UNIT_PCT))))
 
 
 def season(d):
@@ -313,7 +314,7 @@ def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None):
     tr = TRUST0[(sp, mk)] if tr is None else tr
     h, a, target = g["home"], g["away"], implied(sp, mk, o) + move
     return dict(key=f"early|{sp}|{g['id']}|{mk}", sport=sp, gid=g["id"], mkt=mk, date=g["start"][:10], start=g["start"], side=side, line=cur[0], price=price,
-                cur=list(cur), edge=round(e, 4), min_clv=0.0, fair=round(-target if mk == "spread" else target, 2), units=units_of(e, price, tr), trust=tr, away=a.get("abbr"), home=h.get("abbr"),
+                cur=list(cur), edge=round(e, 4), min_clv=0.0, fair=round(-target if mk == "spread" else target, 2), units=units_of(e, price, tr), trust=tr, sizing=SIZING, away=a.get("abbr"), home=h.get("abbr"),
                 away_logo=a.get("logo"), home_logo=h.get("logo"), tv=g.get("tv"), locked_at=now.isoformat(timespec="minutes"), replay=replay,
                 result="pending", profit=None, clv=None, live_clv=None, close_final=False, graded_at=None)
 
@@ -417,7 +418,7 @@ def export(now, bets):
                                              xp=round(sum(clv_ev(c, p) * u for c, p, _, u in v), 3), n=len(v), final=sum(bool(x[2]) for x in v)))
         hist = {k: x for k, x in hist.items() if k >= (now - timedelta(days=3)).strftime("%Y-%m-%d")}
         save(P_CLV, hist)
-    save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=0.01, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
+    save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=dict(date=day, points=hist.get(day, [])), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B))
 
 
@@ -430,14 +431,12 @@ def run(now=None):
         save(os.path.join(DIR, "state.json"), st)
     LIVE_FROM.update(st)
     bets = load(P_BETS, {}) or {}
-    for b in bets.values():             # bets from before sizing existed (all 1u): size them by the same rule
-        if "trust" not in b:
-            b["trust"] = TRUST0[(b["sport"], b["mkt"])]
-            b["units"] = units_of(b["edge"], b["price"], b["trust"])
-            b["profit"] = None if b["profit"] is None else round(b["profit"] * b["units"], 4)
-        if b["units"] < U_MIN:             # sized under an older, lower minimum
-            b["profit"] = None if b["profit"] is None else round(b["profit"] * U_MIN / b["units"], 4)
-            b["units"] = U_MIN
+    for b in bets.values():             # bets sized under an older rule: same edge and trust, today's scale
+        if b.get("sizing") != SIZING:
+            b.setdefault("trust", TRUST0[(b["sport"], b["mkt"])])
+            u = units_of(b["edge"], b["price"], b["trust"])
+            b["profit"] = None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4)
+            b.update(units=u, sizing=SIZING)
     G = {sp: games(sp) for sp in MARKETS}
     if not st.get("replayed"):
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
