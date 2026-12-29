@@ -62,6 +62,10 @@ details.slot.loaded .n{background:rgba(255,214,10,.14);color:var(--gold)}
 nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
 nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:padding .15s,font-size .15s}
 @media(max-width:560px){#tabs{gap:5px;padding-left:8px;padding-right:8px}#tabs button{padding:7px 1px;font-size:clamp(10.5px,3vw,13px)}}
+.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:37%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:10.5%}.blt.be6 th:nth-child(5){width:12.5%}.blt.be6 th:nth-child(6){width:11%}
+.blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
+.blt.be6 td.bet .lg{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:3px}.blt.be6 td{font-size:11.5px}.blt.be6 td.bet .bt{font-size:12.5px}.blt.be6 td.mn{color:var(--aqua);font-weight:700}.blt.be6 .u .pd{display:block;font-size:9.5px;font-weight:600;color:var(--muted);margin-top:1px}
+.ebk{display:flex;justify-content:space-between;align-items:center;padding:0 14px 10px;color:var(--muted);font-size:11.5px}.ebk b{color:var(--gold)}
 #esub{padding:0 0 6px;margin:2px auto 4px}#esub button{border-radius:10px;background:transparent}#esub button.on{background:var(--card2);color:var(--gold);border-color:rgba(255,214,10,.5)}
 nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:800}
 .hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
@@ -1017,13 +1021,13 @@ function renderLog(m, D) {
     const s = summ(bs), g = s.w + s.l + s.p;
     const dc = !g ? 'dpend' : s.u > 0.0001 ? 'dup' : s.u < -0.0001 ? 'ddn' : '';
     return `<details class="day ${dc}" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
-      <table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>CLV</th><th>Units</th></tr>
+      ${TAB === 'early' ? earlyTable(bs, D) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>CLV</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${b.tv && b.tv.length ? b.tv[0] : '&nbsp;'}</span></td>
         <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
         <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted)'}">${GRADED(b.result) ? sgnP(b.profit) : (b.units ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
-      </table></details>`; }).join('');
+      </table></details>`}`; }).join('');
   m.innerHTML = h || '';
   if (!days.length) m.innerHTML = '<div class="panel"><div class="empty">No bets yet.</div></div>';
   fitBets(m);
@@ -1116,7 +1120,7 @@ function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, fl
     xy += MY.filter(x => x.date === d).reduce((a, x) => a + x.profit, 0);
     return {d, e: xe, a: xa, f: xf, k: br - KB0, y: xy}; }));
   const last = P_[P_.length - 1];
-  const S = [['e', 'Expected (CLV)', '#6ea8ff', 2, '5 4'], ['a', 'Actual', 'var(--gold)', 2.6, ''], ['f', 'Flat 1u', '#bbb', 1.6, ''], ['k', 'Kelly $10k', '#2ee6a6', 2.2, '']].concat(hasMy ? [['y', 'My bets', '#ff7ad9', 2.4, '']] : []).filter(z => TAB !== 'early' || z[0] === 'e' || z[0] === 'a');   // +Early bets flat 1u: no Kelly or flat line
+  const S = [['e', 'Expected (CLV)', '#6ea8ff', 2, '5 4'], ['a', 'Actual', 'var(--gold)', 2.6, ''], ['f', 'Flat 1u', '#bbb', 1.6, ''], ['k', 'Kelly $10k', '#2ee6a6', 2.2, '']].concat(hasMy ? [['y', 'My bets', '#ff7ad9', 2.4, '']] : []).filter(z => TAB !== 'early' || z[0] !== 'k');   // +Early: no separate Kelly line, its units are Kelly already
   const money = v => (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.round(Math.abs(v)).toLocaleString('en-US');
   document.getElementById('xleg').innerHTML = S.map(([k, n, c, w, da]) => `<span style="white-space:nowrap"><i style="display:inline-block;width:14px;height:0;border-top:${w}px ${da ? 'dashed' : 'solid'} ${c};vertical-align:middle;margin-right:5px"></i>${n} <b class="${cls(last[k])}">${k === 'k' ? money(last[k]) : sgnP(last[k]) + 'u'}</b></span>`).join('');
   const W = el.clientWidth || 600, H = 200, L = 38, R = 46, T = 12, B = 22;
@@ -1145,6 +1149,20 @@ function summ(bs) {
 function kpi(k, v, sub, c = '', x = '') { return `<div class="kpi ${x}"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${sub || ''}</div></div>`; }
 // ---- +Early: a second model (early/early.py) that predicts where opening lines will close. Same views, its own bets ----
 let ESUB = (() => { try { return localStorage.getItem('bs2_esub') || 'slip'; } catch (e) { return 'slip'; } })();
+let EOPEN = true;
+// 1u = 1% of bankroll, less on a day whose open bets would otherwise put more than 30% of it in play at once
+function earlyPct() { const p = DE.unit_pct || 0.01, cap = DE.day_cap || 0.3, u = (DE.bets || []).filter(b => b.result === 'pending').reduce((a, b) => a + (b.units || 1), 0); return u * p > cap ? cap / u : p; }
+const earlyUnit = () => `1u = <b>${fmtBet(earlyPct() * BANK)}</b> (${+(earlyPct() * 100).toFixed(2)}%)`;
+function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
+  return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
+    bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
+      const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
+      const lg = b.mkt === 'spread' ? logo(b.side === 'home' ? b.home_logo : b.away_logo) : logo(b.away_logo) + logo(b.home_logo);
+      const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : (b.tv[0] || '&nbsp;');
+      return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text}</span><span class="tm2">${b.tag}</span></td>
+        <td>${fmtOdds(b.price)}</td><td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
+        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : `${b.units}u<span class="pd">${fmtBet(b.units * earlyPct() * BANK)}</span>`}</span></td></tr>`; }).join('') + `</table>`;
+}
 function renderEarly(m, Dd, now) {
   m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['cmp', 'Compare']].map(([k, n]) => `<button data-e="${k}" class="${k === ESUB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
   m.querySelectorAll('#esub button').forEach(b => b.onclick = () => { ESUB = b.dataset.e; keep('bs2_esub', ESUB); render(); });
@@ -1154,8 +1172,17 @@ function renderEarly(m, Dd, now) {
   else if (ESUB === 'res') renderResults(e, Dd);
   else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
   else {
-    e.innerHTML = openBetsHTML(now) + clvTodayPanel();
-    const ob = e.querySelector('details.obx'); if (ob) ob.addEventListener('toggle', () => { OB_OPEN = ob.open; });
+    const bs = combined().filter(b => b.date === Dd || b.result === 'pending'), t = summ(bs), g = t.w + t.l + t.p;
+    const dc = !bs.length ? '' : !g ? 'dpend' : t.u > 0.0001 ? 'dup' : t.u < -0.0001 ? 'ddn' : 'dpend';
+    e.innerHTML = `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Open Bets</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span></span></summary>
+      <div class="ebk"><label class="bank">Bankroll<input id="ebank" type="text" inputmode="numeric" value="${fmtBank(BANK)}" aria-label="Bankroll in dollars"></label><span id="eunit">${earlyUnit()}</span></div>
+      ${bs.length ? earlyTable(bs, Dd) : '<div class="empty" style="padding:4px 14px 14px">Waiting for new lines. College lines mostly go up 3-7 PM and around 10 PM, NHL late morning.</div>'}</details>` + clvTodayPanel();
+    fitBets(e);
+    const dt = e.querySelector('details.day'); dt.addEventListener('toggle', () => { EOPEN = dt.open; fitBets(e); });
+    const bk = document.getElementById('ebank');
+    bk.addEventListener('focus', () => { bk.value = String(Math.round(BANK)); bk.select(); });
+    bk.addEventListener('blur', () => { BANK = Math.min(1e6, Math.max(1, +String(bk.value).replace(/[^0-9.]/g, '') || BANK)); keep('bs2_bank', String(BANK)); render(); });
+    bk.addEventListener('keydown', k => { if (k.key === 'Enter') bk.blur(); });
     drawClvTodayCombined(ymd(now));
   }
 }
@@ -1168,7 +1195,7 @@ function earlyCompare() {      // +Early vs Bet Slip on games since the same dat
     ${row('+Early', flat(e))}${b.length ? row('Bet Slip', flat(b)) : ''}${t ? row('Backtest', t) : ''}</table></div>`;
   const live = DE.live_from ? new Date(DE.live_from).toLocaleString('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'launch';
   return (DE.live_markets || []).map(k => box(mkLbl(k), E.filter(b => gk(b) === k), B.filter(b => gk(b) === k), (DE.test || {})[k])).join('') +
-    `<div class="legend2">Both models, games since ${dayName(DE.since)}, at 1u a bet (Bet Slip's real sizes vary, so its Results tab differs). +Early's first ${nr} bets are a replay: what its rules would have locked, at lines recorded at the time, predicting each game from earlier games only. How long after open it bets was partly set from these same weeks, so the live bets, from ${live}, matter more. Backtest = 2025-26 and this season to Dec 28 at opening lines; it overlaps the replay.</div>`;
+    `<div class="legend2">Both models, games since ${dayName(DE.since)}, at a flat 1u a bet so the picks compare evenly (both models size their bets, so their Results tabs differ). +Early's first ${nr} bets are a replay: what its rules would have locked, at lines recorded at the time, predicting each game from earlier games only. How long after open it bets was partly set from these same weeks, so the live bets, from ${live}, matter more. Backtest = 2025-26 and this season to Dec 28 at opening lines; it overlaps the replay.<br><br><b>+Early bet size.</b> Half Kelly: the bigger the expected edge, the bigger the bet, from 0.5u to 5u, with 1u = 1% of bankroll. Each market's edge is first cut to what it has really delivered: now ${Object.entries(DE.trust || {}).map(([k, v]) => `${mkLbl(k)} ${Math.round(v * 100)}%`).join(', ')}. Those shares move with live CLV.</div>`;
 }
 function clvTodayPanel() {
   return `<div class="panel" id="p3" style="margin-top:28px">

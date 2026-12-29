@@ -11,7 +11,8 @@ moneyline and the opening spread. A ridge regression and a gradient-boosted tree
 Cukey (read only) records the lines every 15 minutes; this checks it for a new reading about once a minute.
 Lock rules: 8 AM-midnight ET, only while the line is still at its opening number with a price no more than 2% worse,
 and only this long after it went up: NCAAB totals 20 min (their edge is gone by 30), NHL totals 2h, NCAAB spreads 4h.
-1u flat, one side per game and market. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
+One side per game and market. Bet size: half Kelly on the expected edge, times how far that market's predicted edge
+can be trusted (see units_of); 1u = 1% of bankroll. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
 rules at Cukey's recorded lines (replay=True, see backfill), live bets after that.
 
 Shown on the page's +Early tab. Separate from Bet Slip's own model, which runs inside Cukey and is unchanged.
@@ -53,6 +54,30 @@ REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip
 TEST = [dict(key=["ncaab", "spread"], n=683, clv=0.0403, roi=0.1028),
         dict(key=["ncaab", "total"], n=1810, clv=0.0399, roi=0.0863),
         dict(key=["nhl", "total"], n=274, clv=0.0377, roi=0.0134)]
+
+
+# ---- bet size ----
+# Half Kelly: stake = 0.5 x trust x edge x decimal odds / (decimal odds - 1), in units of 1% of bankroll, to the nearest half
+# unit, 0.5u to 5u. trust = the share of the predicted edge a market really delivers as closing line value. It starts at
+# what 2024-25 showed (spreads all of it, totals 60%; NHL had too few bets, so half) and moves with live closing CLV, the
+# starting value counting as much as TRUST_N live bets. Tested on 2025-26 and 2026-27 it beat flat units on ROI (10.5% /
+# 9.8% vs 8.7% / 7.5%); full Kelly added little growth for much deeper drawdowns.
+TRUST0 = {("ncaab", "spread"): 1.0, ("ncaab", "total"): 0.6, ("nhl", "total"): 0.5}
+TRUST_N, KELLY, U_MIN, U_MAX = 150, 0.5, 0.5, 5.0
+
+
+def trust(sp, mk, bets=None):
+    L = [b for b in (bets or {}).values() if (b["sport"], b["mkt"]) == (sp, mk) and not b.get("replay") and b.get("close_final") and b.get("clv") is not None]
+    pred = sum(b["edge"] for b in L)
+    if not pred:
+        return TRUST0[(sp, mk)]
+    live = sum(b["clv"] for b in L) / pred
+    return round(min(1.0, max(0.25, (TRUST0[(sp, mk)] * TRUST_N + live * len(L)) / (TRUST_N + len(L)))), 3)
+
+
+def units_of(edge, price, tr):
+    d = am_dec(price)
+    return min(U_MAX, max(U_MIN, round(100 * KELLY * tr * edge * d / (d - 1) * 2) / 2))
 
 
 def season(d):
@@ -276,7 +301,7 @@ def _due(g, sp, mk, now, have):
     return (cur, o) if cur[0] == o[0] and None not in (cur[1], cur[2], o[1], o[2]) else None
 
 
-def decide(sp, mk, g, cur, o, move, now, replay=False):
+def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None):
     """The bet at this line (cur), given its opener (o) and the predicted move to the close; None if it isn't worth it."""
     E = edges(sp, mk, cur, implied(sp, mk, o) + move) if implied(sp, mk, o) is not None else []
     if not E:
@@ -285,9 +310,10 @@ def decide(sp, mk, g, cur, o, move, now, replay=False):
     i = 1 if side in ("home", "over") else 2
     if e < MIN_CLV or am_prob(cur[i]) - am_prob(o[i]) > PRICE_TOL:
         return None
+    tr = TRUST0[(sp, mk)] if tr is None else tr
     h, a, target = g["home"], g["away"], implied(sp, mk, o) + move
     return dict(key=f"early|{sp}|{g['id']}|{mk}", sport=sp, gid=g["id"], mkt=mk, date=g["start"][:10], start=g["start"], side=side, line=cur[0], price=price,
-                cur=list(cur), edge=round(e, 4), min_clv=0.0, fair=round(-target if mk == "spread" else target, 2), units=1.0, away=a.get("abbr"), home=h.get("abbr"),
+                cur=list(cur), edge=round(e, 4), min_clv=0.0, fair=round(-target if mk == "spread" else target, 2), units=units_of(e, price, tr), trust=tr, away=a.get("abbr"), home=h.get("abbr"),
                 away_logo=a.get("logo"), home_logo=h.get("logo"), tv=g.get("tv"), locked_at=now.isoformat(timespec="minutes"), replay=replay,
                 result="pending", profit=None, clv=None, live_clv=None, close_final=False, graded_at=None)
 
@@ -340,7 +366,7 @@ def scan(now, bets, G):
                 continue
             if (FITS.get((sp, mk)) or [None])[0] != today:
                 FITS[(sp, mk)] = (today, fit(rows, sp, mk, today))
-            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now)
+            b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets))
             if not b:
                 continue
             key = b["key"]
@@ -371,7 +397,7 @@ def refresh(now, bets, G):
             m = res["hs"] - res["as"] + b["line"] if mk == "spread" else res["hs"] + res["as"] - b["line"]
             m = m if b["side"] in ("home", "over") else -m
             r, p = ("push", 0.0) if m == 0 else ("win", round(am_dec(b["price"]) - 1, 4)) if m > 0 else ("loss", -1.0)
-            b.update(result=r, profit=p, graded_at=min(now, parse_t(g["start"]) + timedelta(hours=3)).isoformat(timespec="minutes"),
+            b.update(result=r, profit=round(p * b["units"], 4), graded_at=min(now, parse_t(g["start"]) + timedelta(hours=3)).isoformat(timespec="minutes"),
                      final=f"{b['away']} {res['as']:.0f} - {b['home']} {res['hs']:.0f}")
         elif b["result"] == "pending" and str(g.get("state")) in ("postponed", "canceled", "cancelled"):
             b.update(result="void", profit=0.0, graded_at=now.isoformat(timespec="minutes"))
@@ -384,14 +410,14 @@ def export(now, bets):
     B = sorted(bets.values(), key=lambda b: (b["date"], b["start"], b["key"]))
     day = (now - timedelta(hours=4)).strftime("%Y-%m-%d")
     hist = load(P_CLV, {}) or {}
-    v = [(b["clv"] if b["close_final"] else b["live_clv"], b["price"], b["close_final"]) for b in B if b["date"] == day and b["result"] != "void"]
+    v = [(b["clv"] if b["close_final"] else b["live_clv"], b["price"], b["close_final"], b["units"]) for b in B if b["date"] == day and b["result"] != "void"]
     v = [x for x in v if x[0] is not None]
     if v:
         hist.setdefault(day, []).append(dict(t=now.isoformat(timespec="minutes"), avg=round(float(np.mean([x[0] for x in v])), 4),
-                                             xp=round(sum(clv_ev(c, p) for c, p, _ in v), 3), n=len(v), final=sum(bool(x[2]) for x in v)))
+                                             xp=round(sum(clv_ev(c, p) * u for c, p, _, u in v), 3), n=len(v), final=sum(bool(x[2]) for x in v)))
         hist = {k: x for k, x in hist.items() if k >= (now - timedelta(days=3)).strftime("%Y-%m-%d")}
         save(P_CLV, hist)
-    save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=["|".join(t["key"]) for t in TEST],
+    save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=0.01, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=dict(date=day, points=hist.get(day, [])), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B))
 
 
@@ -404,6 +430,11 @@ def run(now=None):
         save(os.path.join(DIR, "state.json"), st)
     LIVE_FROM.update(st)
     bets = load(P_BETS, {}) or {}
+    for b in bets.values():             # bets from before sizing existed (all 1u): size them by the same rule
+        if "trust" not in b:
+            b["trust"] = TRUST0[(b["sport"], b["mkt"])]
+            b["units"] = units_of(b["edge"], b["price"], b["trust"])
+            b["profit"] = None if b["profit"] is None else round(b["profit"] * b["units"], 4)
     G = {sp: games(sp) for sp in MARKETS}
     if not st.get("replayed"):
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)

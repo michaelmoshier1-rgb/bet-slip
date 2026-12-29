@@ -13,7 +13,7 @@ permissions:
   contents: write
 concurrency:
   group: early
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'push' }}     # new code takes over right away
 jobs:
   early:
     runs-on: ubuntu-latest
