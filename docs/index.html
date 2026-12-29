@@ -62,10 +62,11 @@ details.slot.loaded .n{background:rgba(255,214,10,.14);color:var(--gold)}
 nav{display:flex;gap:8px;align-items:center;max-width:900px;margin:10px auto 0;padding:0 12px 6px}
 nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:7px 6px;font:600 13px inherit;font-family:inherit;cursor:pointer;transition:padding .15s,font-size .15s}
 @media(max-width:560px){#tabs{gap:5px;padding-left:8px;padding-right:8px}#tabs button{padding:7px 1px;font-size:clamp(10.5px,3vw,13px)}}
-.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:37%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:10.5%}.blt.be6 th:nth-child(5){width:12.5%}.blt.be6 th:nth-child(6){width:11%}
+.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:36%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:10.5%}.blt.be6 th:nth-child(5){width:12.5%}.blt.be6 th:nth-child(6){width:12%}
 .blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
 .blt.be6 td.bet .lg{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:3px}.blt.be6 td{font-size:11.5px}.blt.be6 td.bet .bt{font-size:12.5px}.blt.be6 td.mn{color:var(--aqua);font-weight:700}.blt.be6 .u .pd{display:block;font-size:9.5px;font-weight:600;color:var(--muted);margin-top:1px}
 .ebk{display:flex;justify-content:space-between;align-items:center;padding:0 14px 10px;color:var(--muted);font-size:11.5px}.ebk b{color:var(--gold)}
+#ebody td,#ebody th,#ebody .bt,#ebody .tv,#ebody .tm2,#ebody summary span{text-overflow:clip}
 #esub{padding:0 0 6px;margin:2px auto 4px}#esub button{border-radius:10px;background:transparent}#esub button.on{background:var(--card2);color:var(--gold);border-color:rgba(255,214,10,.5)}
 nav button.on{background:#f2f2f4;color:#000;border-color:#f2f2f4;font-weight:800}
 .hero{background:var(--card);border:1px solid var(--line);transition:border-color .2s;border-radius:14px;padding:14px 14px 10px;margin:4px 0 12px}
@@ -1069,6 +1070,7 @@ function renderResults(m, D) {
   m.querySelectorAll('.rng button').forEach(b => b.onclick = () => { RNG = b.dataset.r; renderResults(m, D); });
   drawPL(all, D, T);
   drawXP(all);
+  if (TAB === 'early') fitEarly();
 }
 // My bets: every bet checked as Taken (this phone), at the line, price and units you took. CLV is the model's CLV moved
 // to your number (same close); results are graded from the final score at your line.
@@ -1149,6 +1151,20 @@ function summ(bs) {
 function kpi(k, v, sub, c = '', x = '') { return `<div class="kpi ${x}"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="s">${sub || ''}</div></div>`; }
 // ---- +Early: a second model (early/early.py) that predicts where opening lines will close. Same views, its own bets ----
 let ESUB = (() => { try { return localStorage.getItem('bs2_esub') || 'slip'; } catch (e) { return 'slip'; } })();
+// +Early: nothing is ever cut off. Any cell or line wider than its space shrinks until all of it shows.
+function fitEarly() {
+  const root = document.getElementById('ebody'); if (!root) return;
+  root.querySelectorAll('td .bt, td .tv, td .tm2, .be6 td, .be6 th, .spt td, .spt th').forEach(el => {
+    el.style.fontSize = ''; el.style.whiteSpace = '';
+    if (!el.clientWidth) return;                 // inside a closed day: fitted when it opens
+    const tv = el.classList.contains('tv');
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    if (tv && el.scrollWidth > el.clientWidth * 1.2) { el.style.whiteSpace = 'normal'; el.style.overflowWrap = 'anywhere'; }   // long network names take two lines
+    while (el.scrollWidth > el.clientWidth && fs > 4) { fs -= 0.25; el.style.fontSize = fs + 'px'; }
+  });
+}
+document.addEventListener('toggle', () => { if (TAB === 'early') requestAnimationFrame(fitEarly); }, true);
+window.addEventListener('resize', () => { if (TAB === 'early') fitEarly(); });
 let EOPEN = true;
 // 1u = 1% of bankroll, less on a day whose open bets would otherwise put more than 30% of it in play at once
 function earlyPct() { const p = DE.unit_pct || 0.01, cap = DE.day_cap || 0.3, u = (DE.bets || []).filter(b => b.result === 'pending').reduce((a, b) => a + (b.units || 1), 0); return u * p > cap ? cap / u : p; }
@@ -1161,9 +1177,10 @@ function earlyTable(bs, Dd) {   // Tip / Bet / Price / Min / CLV / Units: Plays 
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : (b.tv[0] || '&nbsp;');
       return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text}</span><span class="tm2">${b.tag}</span></td>
         <td>${fmtOdds(b.price)}</td><td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
-        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : `${b.units}u<span class="pd">${fmtBet(b.units * earlyPct() * BANK)}</span>`}</span></td></tr>`; }).join('') + `</table>`;
+        <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : `${b.units}u<span class="pd">${fmtBet(b.units * earlyPct() * BANK).replace('.00', '')}</span>`}</span></td></tr>`; }).join('') + `</table>`;
 }
-function renderEarly(m, Dd, now) {
+function renderEarly(m, Dd, now) { drawEarly(m, Dd, now); fitEarly(); }
+function drawEarly(m, Dd, now) {
   m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['cmp', 'Compare']].map(([k, n]) => `<button data-e="${k}" class="${k === ESUB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
   m.querySelectorAll('#esub button').forEach(b => b.onclick = () => { ESUB = b.dataset.e; keep('bs2_esub', ESUB); render(); });
   const e = document.getElementById('ebody');
