@@ -353,6 +353,9 @@ const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let TAB = (() => { try { return localStorage.getItem('bs2_tab') || 'slip'; } catch (e) { return 'slip'; } })();
+const byHash = () => { if (location.hash === '#posts') { TAB = 'posts'; history.replaceState(null, '', location.pathname); return true; } };   // win alerts open the Posts tab
+byHash();
+window.addEventListener('hashchange', () => { if (byHash()) render(); });
 if (TAB === 'unders') TAB = 'slip';          // +Unders removed Dec 28
 let MT = (() => { try { return localStorage.getItem('bs2_mt') || 'model'; } catch (e) { return 'model'; } })();
 let MS = (() => { try { return localStorage.getItem('bs2_ms') || 'ncaab'; } catch (e) { return 'ncaab'; } })();
