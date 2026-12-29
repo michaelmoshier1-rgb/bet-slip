@@ -126,10 +126,14 @@ def reversed_open(g):
     always on neutral courts) until it corrects itself, often on game day: USU +8.5 all day, then -9.5 (Dec 21 2026). The
     close is the corrected one. Real moves don't look like this: the same size line, on the other team."""
     o, c = quote(g, "espn_open", "spread"), quote(g, "close", "spread")
+    if o and c and None not in (o[0], c[0]) and o[0] * c[0] >= 0:
+        return False                                             # closed on the side it opened: the opener was right
     S = [x for x in g.get("snaps") or [] if x[1] is not None]
-    for a, b in zip(S, S[1:]):                                   # the moment it flipped: same number, other team, prices swapped too
-        if a[1] * b[1] < 0 and abs(a[1] + b[1]) <= 1 and (abs(a[1]) >= 2.5 or (a[2] == b[3] and a[3] == b[2] and a[2] != a[3])):
-            return True
+    for a, b in zip(S, S[1:]):                                   # the moment it flipped: same number, other team
+        if a[1] * b[1] < 0 and abs(a[1] + b[1]) <= 1:
+            swapped = a[2] == b[3] and a[3] == b[2] and a[2] != a[3]             # small lines: only if the prices swapped as well
+            if abs(a[1]) >= (2.5 if g.get("neutral") else 4) or (g.get("neutral") and swapped):
+                return True
     if not o or not c or o[0] is None or c[0] is None or o[0] * c[0] >= 0:
         return False
     gap, off = abs(o[0] - c[0]), abs(o[0] + c[0])
@@ -404,7 +408,7 @@ def scan(now, bets, G):
             key = b["key"]
             bets[key] = b
             n += 1
-            print("early lock:", sp, b["away"], "@", b["home"], mk, side, b["side"], cur, f"exp {b['edge']:+.3f}")
+            print("early lock:", sp, b["away"], "@", b["home"], mk, b["side"], cur, f"exp {b['edge']:+.3f}")
     return n
 
 
@@ -413,12 +417,14 @@ def refresh(now, bets, G):
     ix = {(sp, g["id"]): g for sp in MARKETS for g in G[sp]}
     for b in bets.values():
         g = ix.get((b["sport"], b["gid"]))
-        if not g or (b["result"] != "pending" and b["close_final"]):
+        if not g or (b["result"] != "pending" and b["close_final"] and not b.get("reversed") and b["mkt"] != "spread"):
             continue
         b["tv"] = g.get("tv") or b.get("tv")
         if b["mkt"] == "spread" and reversed_open(g):         # the feed had the teams swapped: the bet never existed at that line
             b.update(result="void", profit=0.0, clv=None, live_clv=None, close_final=True, reversed=True, graded_at=now.isoformat(timespec="minutes"))
             continue
+        if b.pop("reversed", None):                            # voided by an earlier, stricter check: grade it normally
+            b.update(result="pending", profit=None, clv=None, live_clv=None, close_final=False, graded_at=None)
         mk, c, res = b["mkt"], quote(g, "close", b["mkt"]), g.get("result") or {}
         if c and not b["close_final"] and parse_t(g["start"]) <= now:
             v = clv_of(mk, b["sport"], b["side"], b["cur"], c)
@@ -472,6 +478,12 @@ def run(now=None):
             b["profit"] = None if b["profit"] is None else round(b["profit"] / b["units"] * u, 4)
             b.update(units=u, sizing=SIZING)
     G = {sp: games(sp) for sp in MARKETS}
+    if not st.get("restore_v1"):                 # Dec 28: the first replay as it was, minus only the reversed lines (a rebuild had
+        R0 = load(os.path.join(DIR, "restore.json"), {}) or {}          # reshuffled real bets too); every live bet stays
+        if R0:
+            bets = dict(R0, **{k: b for k, b in bets.items() if not b.get("replay")})
+            st.update(replay_v=REPLAY_V, restore_v1=now.isoformat(timespec="minutes"))
+            save(os.path.join(DIR, "state.json"), st)
     if st.get("replay_v") != REPLAY_V:           # rules or data handling changed: rebuild the replay, keep every live bet
         bets = {k: b for k, b in bets.items() if not b.get("replay")}
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
