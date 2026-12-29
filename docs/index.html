@@ -66,7 +66,7 @@ nav button{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;backgroun
 #master button{height:36px;border:0;background:transparent;border-radius:10px;font-size:15px;font-weight:700;padding:0 6px}
 #master button.on{background:#3a3a3d;color:var(--gold);border:0;font-weight:800}
 @media(max-width:350px){#tabs button{padding:7px 2px;font-size:12px}#tabs{gap:5px}}
-.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:36%}.blt.be6 th:nth-child(3){width:10.5%}.blt.be6 th:nth-child(4){width:10.5%}.blt.be6 th:nth-child(5){width:12.5%}.blt.be6 th:nth-child(6){width:12%}
+.blt.be6 th:nth-child(1){width:18.5%}.blt.be6 th:nth-child(2){width:45%}.blt.be6 th:nth-child(3){width:11%}.blt.be6 th:nth-child(4){width:12.5%}.blt.be6 th:nth-child(5){width:13%}   /* the price is part of the bet: YALE +6.5 (-107) */
 .blt.be6 th,.blt.be6 td{padding:8px 2px}.blt.be6 th:first-child,.blt.be6 td:first-child{padding-left:11px}.blt.be6 th:last-child,.blt.be6 tr.bl td:last-child{text-align:center;padding-left:6px;padding-right:0}
 .blt.be6 td.bet .lg{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:3px}.blt.be6 td{font-size:11.5px}.blt.be6 td.bet .bt{font-size:12.5px}.blt.be6 td.mn{color:var(--aqua);font-weight:700}
 #ebody td,#ebody th,#ebody .bt,#ebody .tv,#ebody .tm2,#ebody summary span{text-overflow:clip}
@@ -177,6 +177,7 @@ tr.bl.r-win td.bet{color:var(--green)}tr.bl.r-loss td.bet{color:var(--red)}
 .blt th,.blt td{padding:8px 3px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blt th.l,.blt td.l{text-align:left}
 .blt th:first-child,.blt td:first-child{padding-left:14px}.blt th:last-child,.blt td:last-child{padding-right:14px}
+.blt.bl5 th:nth-child(1){width:23.5%}.blt.bl5 th:nth-child(2){width:46%}.blt.bl5 th:nth-child(3){width:14%}.blt.bl5 th:nth-child(4){width:16.5%}.blt.bl5 .tv{white-space:normal;overflow-wrap:anywhere}@media(max-width:350px){.blt.bl5 td{font-size:11px}.blt.bl5 th:first-child,.blt.bl5 td:first-child{padding-left:9px}}
 .blt th:nth-child(1){width:21%}.blt th:nth-child(2){width:27%}.blt th:nth-child(3){width:13%}.blt th:nth-child(4){width:12%}.blt th:nth-child(5){width:12%}.blt th:nth-child(6){width:15%}
 .blt td.bet{white-space:nowrap}.blt tr.bl td{height:34px;vertical-align:middle}.blt .tm2{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px}
 .blt .tv{display:block;font-size:10px;color:var(--muted);font-weight:500;margin-top:1px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -986,9 +987,9 @@ function renderLog(m, D) {
     const s = summ(bs), g = s.w + s.l + s.p;
     const dc = !g ? 'dpend' : s.u > 0.0001 ? 'dup' : s.u < -0.0001 ? 'ddn' : '';
     return `<details class="day ${dc}" ${d === D ? 'open' : ''}><summary><span>${dayName(d)}</span><span class="${g ? cls(s.u) : ''}" style="${g ? '' : 'color:var(--muted)'}">${g ? rec(s) + ' · ' + sgnP(s.u) + 'u' : ''}${s.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${s.pending} pending</span>` : ''}</span></summary>
-      ${isE() ? earlyTable(bs, D) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>CLV</th><th>Units</th></tr>
+      ${isE() ? earlyTable(bs, D) + '</details>' : `<table class="blt bl5"><tr><th class="l">Tip</th><th class="l">Bet</th><th>CLV</th><th>Units</th></tr>
       ${bs.map(b => `<tr class="bl ${b.src} r-${b.result}"><td class="l">${tm(b.start_et)}<span class="tv">${b.tv && b.tv.length ? b.tv[0] : '&nbsp;'}</span></td>
-        <td class="bet l"><span class="bt">${b.text}</span><span class="tm2">${b.tag || ''}</span></td><td>${fmtOdds(b.price)}</td>
+        <td class="bet l"><span class="bt">${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag || ''}</span></td>
         ${(() => { const c = b.clv != null ? b.clv : (b.live && b.live.clv != null ? b.live.clv : null);
           return `<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgn(c * 100, 1) + '%'}</td>`; })()}
         <td class="${GRADED(b.result) ? cls(b.profit) : ''}"><span class="u" style="${GRADED(b.result) ? '' : 'color:var(--muted)'}">${GRADED(b.result) ? sgnP(b.profit) : b.result === 'void' ? 'void' : (b.units ? b.units + 'u' : '—')}</span></td></tr>`).join('')}
@@ -1134,13 +1135,13 @@ document.addEventListener('toggle', () => { if (isE() || TAB === 'slip') request
 window.addEventListener('resize', () => { if (isE() || TAB === 'slip') fitEarly(); });
 let EOPEN = false, POPEN = false;   // both start closed; stay as you left them while the page is up
 function earlyTable(bs, Dd, money) {   // Tip / Bet / Price / Min / CLV / Units: Plays and Bet Log both use it
-  return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Price</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
+  return `<table class="blt be6"><tr><th class="l">Tip</th><th class="l">Bet</th><th>Min</th><th>CLV</th><th>Units</th></tr>` +
     bs.slice().sort((a, b) => a.start.localeCompare(b.start) || a.key.localeCompare(b.key)).map(b => {
       const c = b.clv != null ? b.clv : b.live_clv, g = GRADED(b.result), w = worstPrice(b), later = b.date > Dd;
       const lg = b.mkt === 'spread' ? logo(b.side === 'home' ? b.home_logo : b.away_logo) : logo(b.away_logo) + logo(b.home_logo);
       const when = later ? new Date(b.start).toLocaleDateString('en-US', {weekday: 'short', month: 'numeric', day: 'numeric'}) : (b.tv[0] || '&nbsp;');
-      return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text}</span><span class="tm2">${b.tag}</span></td>
-        <td>${fmtOdds(b.price)}</td><td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
+      return `<tr class="bl o r-${b.result}"><td class="l">${tm(b.start)}<span class="tv">${when}</span></td><td class="bet l"><span class="bt">${lg}${b.text} (${fmtOdds(b.price)})</span><span class="tm2">${b.tag}</span></td>
+        <td class="mn">${w == null ? '—' : fmtOdds(w)}</td><td class="${c == null ? '' : cls(c)}">${c == null ? '—' : sgnP(c * 100, 1) + '%'}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : b.units + 'u'}</span>${money && b.result !== 'void' ? (sg => `<span class="ud" data-u="${g ? b.profit : b.units}" data-s="${sg}">${(v => v && sg + v)(unit$(g ? b.profit : b.units))}</span>`)(!g || !b.profit ? '' : b.profit > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
 // ---- Posts: ready-to-copy posts for +Both plays (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
