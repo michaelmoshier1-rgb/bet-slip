@@ -1204,7 +1204,7 @@ const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tu
   'Never chase, always cash.', 'Cheers from Cukey.', 'More where that came from.'];
 const CHEERS = [];                       // 25 openers x 20 closers = 500 lines, plus a rotating sign-off
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
-function counts(b) { return b.start >= '2026-12-29T17:00'; }   // every +Cukey play since Cukey_ switched to it (Dec 29, 5 PM), win or lose; earlier ones were never on Cukey_ before tip
+function counts(b) { return b.start >= '2026-12-29'; }   // every +Cukey play from Dec 29 on, win or lose, so the results post matches the +Cukey tab (that day's early games were locked and saved the night before)
 function winPosts() {                   // graded WINS from Cukey_ plays, today's card + yesterday's (6 AM rollover)
   const out = [], used = new Set(), usedO = new Set(), usedC = new Set(), usedK = new Set();
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
