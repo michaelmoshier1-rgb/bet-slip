@@ -62,7 +62,7 @@ TEST = [dict(key=["ncaab", "spread"], n=144, clv=0.0448, roi=0.0332),
         dict(key=["ncaab", "total"], n=846, clv=0.0571, roi=0.1612)]
 
 # +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
-TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": dict(n=405, clv=0.0678, roi=0.2153)}      # to Dec 28, +Early at MIN_SHOW units and up
+TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": dict(n=305, clv=0.0725, roi=0.2323)}      # to Dec 28, +Early at MIN_SHOW units and up
 
 
 # ---- bet size ----

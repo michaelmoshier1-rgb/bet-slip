@@ -1,7 +1,7 @@
 """One-time export for Cukey_'s archives and Results: the NCAAB plays today's +Cukey rules (3u and up) would have taken before the
 tracked record starts (REPLAY_FROM), last season and this one, with the ones Bet Slip also liked marked VIP. A walk-forward backtest,
 labelled "Backtest" on the site. Nothing here feeds +Cukey or +CLV. Write-ups use every team's ratings as of the morning before the game.
-usage: python history_export.py bs.pkl out.json   (bs.pkl = Bet Slip's own walk-forward picks)"""
+usage: python history_export.py bs.pkl out.json   (bs.pkl = Bet Slip's own walk-forward picks, totals re-centered daily by TBIAS and gaps over MAX_GAP skipped, as live)"""
 import bisect
 import inspect
 import json
