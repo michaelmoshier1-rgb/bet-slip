@@ -45,8 +45,7 @@ P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays 
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
-MIN_SHOW = 3          # +Early lists and counts plays of this many units and up (Mike, Dec 29; past ones too). Smaller ones are still
-                      # locked and kept in bets.json, because +Cukey takes every play both models lock, whatever its size
+MIN_SHOW = 3          # +Early's list, and the plays both models lock (+CLV / Cukey_'s VIP), are plays +Early has at this many units and up (Mike, Dec 29-30; past ones too)
 MAX_AGE = {("ncaab", "total"): 20, ("nhl", "total"): 120, ("ncaab", "spread"): 240}     # minutes after the line went up
 PRICE_TOL = 0.02
 QUIET_BEFORE = 8
@@ -63,7 +62,7 @@ TEST = [dict(key=["ncaab", "spread"], n=460, clv=0.0303, roi=0.0677),
         dict(key=["nhl", "total"], n=73, clv=0.0515, roi=0.2526)]
 
 # +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
-TEST_BOTH = {"ncaab|spread": dict(n=118, clv=0.0828, roi=0.181), "ncaab|total": dict(n=558, clv=0.0596, roi=0.170)}
+TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": dict(n=405, clv=0.0678, roi=0.2153)}      # to Dec 28, +Early at MIN_SHOW units and up
 
 
 # ---- bet size ----
@@ -503,7 +502,7 @@ def both_bets(bets, slip, G=None):
     names = names_of(G)
     for e in bets.values():
         s = S.get((e["sport"], e["gid"], e["mkt"]))
-        if not s or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
+        if not s or e["units"] < MIN_SHOW or s["side"] != e["side"] or "void" in (s["result"], e["result"]) or s.get("track"):
             continue
         b = dict(s if parse_t(s["locked_at"]) > parse_t(e["locked_at"]) else e)
         u = (e["units"] + s["units"]) / 2
