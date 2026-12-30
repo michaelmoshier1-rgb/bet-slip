@@ -1255,6 +1255,7 @@ const KICK = ['On to the next one. 🥒', 'Cukey nation eats tonight.', 'Stay tu
 const CHEERS = [];                       // 25 openers x 20 closers = 500 lines, plus a rotating sign-off
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
 function counts(b) { return b.start >= '2026-12-29'; }   // every +Cukey play from Dec 29 on, win or lose, so the results post matches the +Cukey tab (that day's early games were locked and saved the night before)
+const at = s => new Date(s || 0).getTime() || 0;      // each post carries the moment it was made; the tab shows the newest on top
 function winPosts() {                   // graded WINS from Cukey_ plays, today's card + yesterday's (6 AM rollover)
   const out = [], used = new Set(), usedO = new Set(), usedC = new Set(), usedK = new Set();
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
@@ -1274,9 +1275,9 @@ function winPosts() {                   // graded WINS from Cukey_ plays, today'
       let txt = `${head}${CHEERS[i](tname)} ${KICK[k]}`;
       if ([...txt].length > 280) txt = `${head}${CHEERS[i](tname)}`;
       WINTXT[b.key] = [...txt].length <= 280 ? txt : txt.slice(0, 277) + '…';
-      out.push(`<div class="panel post winpost"><div class="ph"><span>Winner · ${b.sport.toUpperCase()} · ${b.mname || ''}</span><button class="cpy" data-k="__win|${b.key}">Copy</button></div><pre class="ptxt">${WINTXT[b.key]}</pre><div class="pmeta">${[...WINTXT[b.key]].length}/280</div></div>`);
+      out.push({t: at(b.graded_at), h: `<div class="panel post winpost"><div class="ph"><span>Winner · ${b.sport.toUpperCase()} · ${b.mname || ''}</span><button class="cpy" data-k="__win|${b.key}">Copy</button></div><pre class="ptxt">${WINTXT[b.key]}</pre><div class="pmeta">${[...WINTXT[b.key]].length}/280</div></div>`});
     });
-  return out.join('');
+  return out;
 }
 function recap(off = 1) {              // Cukey_ results for a day (plays with a write-up); off=1 yesterday, 0 today; days roll over at 6 AM ET
   const by = {};
@@ -1296,7 +1297,7 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
   const part = (n, t) => `${n}\n${wl(t)} | ${u1(t.u)} ${em(t.u)}`;
   const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n${wl(tg)} | ${u1(tg.u)}\n———\n\n` + [fr.length ? part('Free Plays', tf) : '', v.length ? part('⭐ VIP', tv) : ''].filter(Boolean).join('\n\n') : '';
-  return {text, day, lbl, pend, n: ps.length};
+  return {text, day, lbl, pend, n: ps.length, t: Math.max(0, ...g.map(b => at(b.graded_at)))};      // t = when its last game was graded
 }
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
   const V = plays().filter(b => b.vip).sort((a, b) => a.locked_at.localeCompare(b.locked_at));
@@ -1307,7 +1308,7 @@ function vipNews() {                    // "a VIP play is up" tweet for each ope
   return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
     const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
     WINTXT[k] = `⭐ New VIP play ⭐\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nLive now in the VIP tab${rec}\n\nSubscribe for VIP Access https://therealcukey.github.io/`;
-    return `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`; }).join('');
+    return {t: at(b.locked_at), h: `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`}; });
 }
 function postsTab() {
   const R = recap(1), T = recap(0); RECAP = R.text; RECAP0 = T.text;
@@ -1319,18 +1320,21 @@ function postsTab() {
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'}), td = et(Date.now());
   const none = !plays().some(b => et(b.start) === td);
   const nbox = none ? `<div class="panel post"><div class="ph"><span>Today · no plays</span><button class="cpy" data-k="__none">Copy</button></div><pre class="ptxt">No Plays Today</pre></div>` : '';
-  return vipNews() + tbox + rbox + winPosts() + nbox + postsList(none);
+  const mid = Date.now() - (d => (d.getHours() * 60 + d.getMinutes()) * 6e4)(new Date(new Date().toLocaleString('en-US', {timeZone: 'America/New_York'})));      // midnight ET, when a no-plays day starts
+  // newest first, whatever kind of post it is; at the same moment: results, then winners, then new plays
+  const list = [{t: T.t, h: tbox}, {t: R.t, h: rbox}, ...winPosts(), ...vipNews(), ...postsList(none), {t: mid, h: nbox}].filter(x => x.h);
+  return list.sort((a, b) => b.t - a.t).map(x => x.h).join('');
 }
 let RECAP = '', RECAP0 = '';
 function postsList(none) {
   const now = Date.now();
   const open = plays().filter(b => !b.vip && b.result === 'pending' &&          // VIP plays never get a pre-game post
     new Date(b.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start));
-  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a regular (non-VIP) play locks, and disappears at tip-off.</div>';
+  if (!open.length) return none ? [] : [{t: -1, h: '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a regular (non-VIP) play locks, and disappears at tip-off.</div>'}];
   return open.map(b => { const w = b.post ? {text: b.post} : null;
-    return `<div class="panel post"><div class="ph"><span>${tm(b.start)} · ${b.mname} · ${b.units}u</span>${w ? `<button class="cpy" data-k="${b.key}">Copy</button>` : ''}</div>
+    return {t: at(b.locked_at), h: `<div class="panel post"><div class="ph"><span>${tm(b.start)} · ${b.mname} · ${b.units}u</span>${w ? `<button class="cpy" data-k="${b.key}">Copy</button>` : ''}</div>
       ${w ? `<pre class="ptxt" id="pt-${b.key.replace(/\W/g, '')}">${w.text.replace(/</g, '&lt;')}</pre><div class="pmeta">${w.text.length}/280</div>`
-          : `<div class="ptxt" style="color:var(--muted)">${b.play} · ${b.units}u · write-up on its way</div>`}</div>`; }).join('');
+          : `<div class="ptxt" style="color:var(--muted)">${b.play} · ${b.units}u · write-up on its way</div>`}</div>`}; });
 }
 function bindPosts() {
   document.querySelectorAll('button.cpy').forEach(btn => btn.onclick = async () => {
