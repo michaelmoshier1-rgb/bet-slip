@@ -348,6 +348,12 @@ details.mdl .body{padding:0 12px 12px}
 .blt.be6 td:nth-last-child(2),.blt.be6 th:nth-last-child(2),.blt.bl5 td:nth-last-child(2),.blt.bl5 th:nth-last-child(2){text-align:center}.pkb{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;height:21px;margin:2px 0;background:#1c1c20;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:600;color:#e8e8ea;font-variant-numeric:tabular-nums}
 .pkb i{font-style:normal;font-size:8px;color:var(--muted)}.pkb.mine{border-color:rgba(64,224,208,.6);color:var(--aqua)}.pkb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .pkd{display:block;font-size:11px;color:var(--muted);line-height:1.45}.ps{font-style:normal;color:#ff5000}
+.sk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sk .panel{margin:0;padding:11px 10px;min-width:0}.sk small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}.sk b{display:block;font-size:19px;font-weight:800;color:var(--green);margin:3px 0 2px;font-variant-numeric:tabular-nums}.sk b.w{color:var(--text)}.sk i{display:block;font-style:normal;color:var(--muted);font-size:10.5px;line-height:1.35}
+.stb{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.stb th{color:var(--muted);font-weight:600;font-size:11.5px;text-align:right;padding:4px 0}.stb td{text-align:right;padding:8px 0;border-top:1px solid var(--line)}.stb th:first-child,.stb td:first-child{text-align:left}.stb .g,.buy .g{color:var(--green);font-weight:700}
+.buy{border-top:1px solid var(--line);padding:11px 0}.buy:first-of-type{border-top:0}.buy>div{display:flex;justify-content:space-between;align-items:center;gap:10px}.b1 b{font-size:14.5px;overflow-wrap:anywhere}.buy .pl{flex:none;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;background:var(--card2);border:1px solid var(--line)}.buy .pl.se{color:var(--gold);border-color:rgba(255,214,10,.45)}
+.b2{font-size:13px;color:#cfcfd4;overflow-wrap:anywhere;margin:2px 0 5px}.b2 .bad,.b3 .en{color:var(--red)}.b3{font-size:12px;color:var(--muted);margin-top:2px}.b3 .ac{color:var(--aqua);font-weight:600}.snote{text-align:center;color:var(--muted);font-size:11.5px;margin:4px 0 14px}
+.sgn{text-align:center;padding:26px 18px}.sgn p{color:var(--muted);font-size:13.5px;margin:6px 0 16px}.sbtn{display:inline-block;background:var(--gold);color:#000;font-weight:700;font-size:14px;border-radius:999px;padding:10px 26px;text-decoration:none}
+@media(max-width:359px){.sk b{font-size:16px}#master button{font-size:12px;padding-left:3px;padding-right:3px}}
 </style>
 </head>
 <body>
@@ -355,7 +361,7 @@ details.mdl .body{padding:0 12px 12px}
   <h1 class="logo"><i role="img" aria-label="logo"></i></h1>
   <div class="meta" id="meta">Loading…</div>
 </header>
-<nav id="master"><button data-m="both">+CLV</button><button data-m="slip" hidden>+BetSlip</button><button data-m="early">+Cukey</button><button data-m="posts">Posts</button></nav>
+<nav id="master"><button data-m="both">+CLV</button><button data-m="slip" hidden>+BetSlip</button><button data-m="early">+Cukey</button><button data-m="posts">Posts</button><button data-m="sales">VIP Sales</button></nav>
 <nav id="tabs"><button data-t="slip">Plays</button><button data-t="log">Bet Log</button><button data-t="res">Results</button><button data-t="model">Models</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
@@ -365,7 +371,7 @@ const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'h
 // Names (Dec 29): in the code and data, both = +CLV (was +Both, then +Cukey) and early = +Cukey (was +Early)
 let DE = null;                      // the +Cukey tab's own bets (early.json in this repo); every other tab reads D_
 const isE = () => TAB === 'early' || TAB === 'both';          // +CLV = plays locked by +Cukey and Bet Slip on the same side; same views as +Cukey
-const isP = () => TAB === 'posts', mTab = () => isE() || isP() ? TAB : 'slip';
+const isP = () => TAB === 'posts', isS = () => TAB === 'sales', mTab = () => isE() || isP() || isS() ? TAB : 'slip';
 const ED = () => TAB === 'both' ? (DE && DE.both) : DE;
 const src = () => isE() || isP() ? (ED() || {bets: []}) : D_;
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
@@ -376,7 +382,8 @@ const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let TAB = (() => { try { return localStorage.getItem('bs2_tab') || 'slip'; } catch (e) { return 'slip'; } })();
-const byHash = () => { if (location.hash === '#posts') { TAB = 'posts'; history.replaceState(null, '', location.pathname); return true; } };   // win alerts open the Posts tab
+const byHash = () => { if (location.hash.startsWith('#sales=')) { keep('bs2_sales', decodeURIComponent(location.hash.slice(7))); TAB = 'sales'; keep('bs2_tab', TAB); history.replaceState(null, '', location.pathname); return true; }      // back from signing in to VIP Sales
+  if (location.hash === '#posts') { TAB = 'posts'; history.replaceState(null, '', location.pathname); return true; } };   // win alerts open the Posts tab
 byHash();
 window.addEventListener('hashchange', () => { if (byHash()) render(); });
 const SLIP_ON = false;          // +BetSlip's tab is hidden for now (Dec 29); its model keeps running because +CLV needs it. To bring it back: true here, and drop `hidden` on its button
@@ -604,6 +611,7 @@ function render() {
   if (TAB === 'model') return renderModel(m);
   if (TAB === 'rate') return renderRatings(m);
   if (isE()) return renderEarly(m, Dd, now);
+  if (isS()) return SALES.show(m);
   if (isP()) { m.innerHTML = '<div style="height:8px"></div>' + (DE ? POSTS.html() : '<div class="panel"><div class="empty">Loading…</div></div>'); return POSTS.bind(); }
   m.innerHTML = '<div id="ebody"></div>';
   drawPlays(document.getElementById('ebody'), Dd, now); fitEarly();        // same Today / Pending boxes and table as +Cukey
@@ -1164,6 +1172,46 @@ function earlyTable(bs, Dd, money, log) {   // Tip / Bet (price) / CLV / Units: 
         ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : ''}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
+// ---- VIP Sales: Mike's own view of who bought VIP and what it earned. This page is public, so nothing about buyers is ever stored in it: the numbers come from
+// the sales server (vip/sales.js in the Cukey_ repo) and only with the 30-day pass that signing in on the VIP site gives his email. Refreshes every 20 seconds
+const SALES = (() => {
+const URL_ = 'https://sales.cukey.workers.dev/sales', IN = 'https://vip.cukey.workers.dev/admin';
+let X = null, state = '', busy = false;
+const h = x => String(x ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const $ = c => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', {minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2});
+const dt = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'});
+const mo = k => new Date(k + '-15T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', month: 'long', year: 'numeric'});
+const pass = () => { try { return localStorage.getItem('bs2_sales') || ''; } catch (e) { return ''; } };
+async function get() {
+  if (busy) return; busy = true;
+  try {
+    const p = pass(), r = p ? await fetch(URL_, {headers: {authorization: 'Bearer ' + p}, cache: 'no-store'}) : {status: 401};
+    if (r.status === 401) { state = 'out'; X = null; } else if (r.ok) { X = await r.json(); state = 'ok'; } else state = X ? 'stale' : 'down';
+  } catch (e) { state = X ? 'stale' : 'down'; }
+  busy = false; if (isS()) draw(document.getElementById('main'));
+}
+function draw(m) {
+  if (!state) { m.innerHTML = '<div class="panel"><div class="empty">Loading…</div></div>'; return; }
+  if (state === 'out') { m.innerHTML = `<div class="panel sgn"><h3>VIP Sales</h3><p>Sign in with your VIP email to see buyers and income.</p><a class="sbtn" href="${IN}">Sign in</a></div>`; return; }
+  if (state === 'down') { m.innerHTML = '<div class="panel"><div class="empty">Couldn’t reach the sales server. Trying again.</div></div>'; return; }
+  const now = new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_York'}).slice(0, 7), M = X.months, cur = M.find(x => x.month === now) || {paid: 0, net: 0, n: 0};
+  const sum = k => M.reduce((a, x) => a + x[k], 0), on = X.people.filter(p => p.active), cnt = pl => on.filter(p => p.plan === pl).length, left = p => Math.round((Date.parse(p.end) - Date.parse(new Date().toLocaleDateString('en-CA', {timeZone: 'America/New_York'}))) / 864e5);
+  m.innerHTML = `<div style="height:8px"></div><div class="sk">
+      <div class="panel"><small>Total income</small><b>${$(sum('paid'))}</b><i>${$(sum('net'))} after fees</i></div>
+      <div class="panel"><small>${mo(now).split(' ')[0]}</small><b>${$(cur.paid)}</b><i>${$(cur.net)} after fees</i></div>
+      <div class="panel"><small>Active VIPs</small><b class="w">${on.length}</b><i>${cnt('Monthly')} monthly · ${cnt('Season Pass')} season</i></div></div>
+    <div class="panel"><h3>Monthly income</h3>${M.length ? `<table class="stb"><tr><th>Month</th><th>Sales</th><th>Income</th><th>After fees</th></tr>${M.map(x => `<tr><td>${mo(x.month)}</td><td>${x.n}</td><td class="g">${$(x.paid)}</td><td>${$(x.net)}</td></tr>`).join('')}</table>` : '<div class="empty">No sales yet.</div>'}</div>
+    <div class="panel"><h3>Buyers</h3>${X.people.length ? X.people.map(p => `<div class="buy">
+      <div class="b1"><b>${h(p.name || p.email || 'No name yet')}</b><span class="pl ${p.plan === 'Monthly' ? '' : 'se'}">${p.plan}</span></div>
+      <div class="b2">${p.email ? h(p.email) : '<span class="bad">No email came through: add them by hand</span>'}</div>
+      <div class="b3"><span>${dt(p.start)} – ${dt(p.end)}</span><span class="${p.active ? 'ac' : 'en'}">${p.active ? (left(p) <= 0 ? 'Last day' : left(p) + ' day' + (left(p) === 1 ? '' : 's') + ' left') : p.refunded && !p.paid ? 'Refunded' : p.early ? 'Ended early' : 'Ended'}</span></div>
+      <div class="b3"><span>Bought ${new Date(p.bought).toLocaleString('en-US', {timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${p.n > 1 ? ` · paid ${p.n} times` : ''}</span><span class="g">${$(p.paid)}</span></div></div>`).join('') : '<div class="empty">No one has bought VIP yet. New buyers show up here within seconds.</div>'}</div>
+    <div class="snote">${state === 'stale' ? 'Connection lost, showing the last update from ' : 'Live · updated '}${new Date(X.updated).toLocaleTimeString('en-US', {timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit'})}</div>`;
+}
+setInterval(() => { if (isS() && !document.hidden && state !== 'out') get(); }, 20000);
+document.addEventListener('visibilitychange', () => { if (isS() && !document.hidden) get(); });
+return {show(m) { draw(m); get(); }};
+})();
 // ---- Posts: ready-to-copy posts: Cukey_'s regular plays before tip, a "new VIP play" tweet when one locks (without the pick), winners (VIP ones marked), and the day's results (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
 const nm = b => b.mkt === 'total' ? `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line}` : `${b.side === 'home' ? b.home_name : b.away_name} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
