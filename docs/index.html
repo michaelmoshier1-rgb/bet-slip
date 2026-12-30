@@ -1239,11 +1239,11 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const em = x => x > 0.0001 ? '✅' : x < -0.0001 ? '❌' : '➖';
   const tally = bs => ({w: bs.filter(b => b.res === 'win').length, l: bs.filter(b => b.res === 'loss').length,
     p: bs.filter(b => b.res === 'push').length, u: bs.reduce((a, b) => a + (b.profit || 0), 0)});
-  const t = tally(g), wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
+  const wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
   const sp = {}; g.forEach(b => (sp[b.sport] = sp[b.sport] || []).push(b));
   const rows = Object.entries(sp).map(([k, bs]) => [k, tally(bs)]).sort((a, b) => b[1].u - a[1].u);
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
-  const text = g.length ? `${lbl}\n${wl(t)} | ${u1(t.u)} ${em(t.u)}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n') : '';
+  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n') : '';
   return {text, day, lbl, pend, n: ps.length};
 }
 function postsTab() {
