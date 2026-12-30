@@ -11,7 +11,7 @@ moneyline and the opening spread. A ridge regression and a gradient-boosted tree
 Cukey (read only) records the lines every 15 minutes; this checks it for a new reading about once a minute.
 Lock rules: 8 AM-midnight ET, only while the line is still at its opening number with a price no more than 2% worse,
 and only this long after it went up: NCAAB totals 20 min (their edge is gone by 30), NCAAB spreads 4h.
-One side per game and market. Bet size: half Kelly on the expected edge, times how far that market's predicted edge
+No bets until both teams have played MIN_GAMES games this season. One side per game and market. Bet size: half Kelly on the expected edge, times how far that market's predicted edge
 can be trusted (see units_of); 1u = 0.5% of bankroll. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
 rules at Cukey's recorded lines (replay=True, see backfill), live bets after that.
 
@@ -47,6 +47,8 @@ MIN_CLV = 0.01
 MIN_SHOW = 3          # +Early's list, and the plays both models lock (+CLV / Cukey_'s VIP), are plays +Early has at this many units and up (Mike, Dec 29-30; past ones too)
 MAX_AGE = {("ncaab", "total"): 20, ("nhl", "total"): 120, ("ncaab", "spread"): 240}     # minutes after the line went up
 PRICE_TOL = 0.02
+MIN_GAMES = 4         # no bets until both teams have finished this many games this season (Dec 30). Tested on 2024-25 to 2026-27: earlier plays made 1.6% ROI
+                      # at +2.2% CLV, later ones 12.4% at +4.9%, and the worst drawdown fell from 133u to 50u
 QUIET_BEFORE = 8
 HCA = {"ncaab": 3.0, "nhl": 0.2}
 MIN_PRIOR = {"ncaab": 300, "nhl": 40}
@@ -55,9 +57,9 @@ REPLAY_V = 2          # 2: reversed openers removed, no neutral-court spreads (D
 REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip had bets
 # The walk-forward test this went live on (2025-26 and 2026-27 to Dec 28, never trained on).
 # Shown on the Compare view next to the real record.
-# Plays of MIN_SHOW units and up only, at a flat 1u.
-TEST = [dict(key=["ncaab", "spread"], n=460, clv=0.0303, roi=0.0677),
-        dict(key=["ncaab", "total"], n=965, clv=0.0534, roi=0.1347)]
+# Plays of MIN_SHOW units and up only, both teams at MIN_GAMES or more, at a flat 1u.
+TEST = [dict(key=["ncaab", "spread"], n=144, clv=0.0448, roi=0.0332),
+        dict(key=["ncaab", "total"], n=846, clv=0.0571, roi=0.1612)]
 
 # +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
 TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": dict(n=405, clv=0.0678, roi=0.2153)}      # to Dec 28, +Early at MIN_SHOW units and up
@@ -92,6 +94,18 @@ def season(d):
     return int(d[:4]) + (int(d[5:7]) >= 8)
 
 
+def count_games(G):
+    """g["_n"] = games this season the less experienced of the two teams had finished when g was played."""
+    n = collections.defaultdict(int)
+    for g in sorted(G, key=lambda g: g["start"]):
+        s = season(g["start"])
+        h, a = (s, str(g["home"]["id"])), (s, str(g["away"]["id"]))
+        g["_n"] = min(n[h], n[a])
+        if (g.get("result") or {}).get("hs") is not None:
+            n[h] += 1
+            n[a] += 1
+
+
 def games(sp):
     out, base = [], os.path.join(CK, "data", "games", sp)
     for f in sorted(os.listdir(base)):
@@ -99,6 +113,7 @@ def games(sp):
             with open(os.path.join(base, f)) as fh:
                 d = json.load(fh)
             out += list(d.values() if isinstance(d, dict) else d)
+    count_games(out)
     return sorted(out, key=lambda g: g["start"])
 
 
@@ -353,7 +368,7 @@ def _due(g, sp, mk, now, have):
 
 def decide(sp, mk, g, cur, o, move, now, replay=False, tr=None, f=None, gap=None):
     """The bet at this line (cur), given its opener (o) and the predicted move to the close; None if it isn't worth it."""
-    if mk == "spread" and not trusted_side(g, f or {}):
+    if g.get("_n", 0) < MIN_GAMES or mk == "spread" and not trusted_side(g, f or {}):
         return None
     E = edges(sp, mk, cur, implied(sp, mk, o) + move) if implied(sp, mk, o) is not None else []
     if not E:

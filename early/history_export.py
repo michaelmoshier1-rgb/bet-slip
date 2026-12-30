@@ -46,7 +46,7 @@ def main(bs, out):
             for r, p in zip(T, E.fit(R, sp, mk, m + "-01")(T)):
                 g = by[r["id"]]
                 o = E.quote(g, "espn_open", mk)
-                if E.implied(sp, mk, o) is None or mk == "spread" and (not E.trusted_side(g, r["f"]) or E.reversed_open(g)):
+                if g["_n"] < E.MIN_GAMES or E.implied(sp, mk, o) is None or mk == "spread" and (not E.trusted_side(g, r["f"]) or E.reversed_open(g)):
                     continue
                 target = E.implied(sp, mk, o) + float(p)
                 ed = E.edges(sp, mk, o, target)
