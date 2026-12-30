@@ -1214,7 +1214,7 @@ function winPosts() {                   // graded WINS from Cukey_ plays, today'
       const play = b.play;
       if (!play) return;
       const nick = play.replace(/\s+(ML|[+-]\d.*|[ou]\d.*)$/, '').replace(/\s+\(.*$/, '').trim();
-      const tname = b.market === 'total' ? `the ${b.side === 'over' ? 'over' : 'under'} on ${nick}` : `the ${nick}`;
+      const tname = b.market === 'total' ? `the ${b.side === 'over' ? 'over' : 'under'} on ${nick}` : b.sport === 'ncaab' ? nick : `the ${nick}`;          // colleges go by school name: "Harvard hit", not "the Harvard hit"
       let h = 0; for (const c of b.key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
       let i = h % CHEERS.length, tries = 0;      // no repeat line, and no repeat opener or closer, among today's posts
       while ((used.has(i) || usedO.has(i % OPEN.length) || usedC.has(Math.floor(i / OPEN.length))) && tries++ < CHEERS.length) i = (i + 7) % CHEERS.length;
