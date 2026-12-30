@@ -370,7 +370,7 @@ const ED = () => TAB === 'both' ? (DE && DE.both) : DE;
 const src = () => isE() || isP() ? (ED() || {bets: []}) : D_;
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
-const SPORT_KEYS = ['ncaab', 'nhl'];
+const SPORT_KEYS = ['ncaab'];
 const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA', atpc: 'Challenger', wtac: 'WTA 125'};
 const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
@@ -700,7 +700,6 @@ function renderModel(m) {
   const rows = [];
   D.sports.forEach(s => Object.entries(D.models[s.key] || {}).forEach(([mk, md]) => {
     if (!md || typeof md !== 'object' || !md.status) return;
-    if (s.key === 'nhl' && mk === 'total') return;   // NHL totals: paused, hidden (still tracked in the data)
     rows.push({sp: s.key, mk, md, E: md.eval || {}, st: modelState(s.key, md)});
   }));
   rows.sort((a, b) => ((b.E.p ?? -1) - (a.E.p ?? -1)) || ((b.E.clv_n || 0) - (a.E.clv_n || 0)));

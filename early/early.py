@@ -1,17 +1,16 @@
 """+Early: bets opening lines that our model expects to move before the close (from Dec 28 2026).
 
 It doesn't predict the game. It predicts the CLOSING LINE from what's known when a line opens, and bets when that
-makes the opening price worth MIN_CLV or more after the vig. NCAAB spreads, NCAAB totals and NHL totals.
+makes the opening price worth MIN_CLV or more after the vig. NCAAB spreads and totals (NHL totals removed Dec 30).
 
 Inputs (all as of the morning before the game, exactly as backtested): team strength read off this season's earlier closing
 and opening lines, KenPom-style and points ratings, Elo, luck, schedule strength, how each team's lines have been
 moving, covering and going over lately, rest, slate size, and the gap between the opening
-moneyline and the opening spread. NHL totals also need +All's NHL totals model (Cukey's fair total, from goals and shots
-ratings) to be on the same side of the line: fair_gap. A ridge regression and a gradient-boosted tree model are averaged, refit daily.
+moneyline and the opening spread. A ridge regression and a gradient-boosted tree model are averaged, refit daily.
 
 Cukey (read only) records the lines every 15 minutes; this checks it for a new reading about once a minute.
 Lock rules: 8 AM-midnight ET, only while the line is still at its opening number with a price no more than 2% worse,
-and only this long after it went up: NCAAB totals 20 min (their edge is gone by 30), NHL totals 2h, NCAAB spreads 4h.
+and only this long after it went up: NCAAB totals 20 min (their edge is gone by 30), NCAAB spreads 4h.
 One side per game and market. Bet size: half Kelly on the expected edge, times how far that market's predicted edge
 can be trusted (see units_of); 1u = 0.5% of bankroll. Results start Dec 8 (Bet Slip's first day): games up to launch are a replay of these
 rules at Cukey's recorded lines (replay=True, see backfill), live bets after that.
@@ -43,7 +42,7 @@ P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.js
 P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.json")
 P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays both models lock (+CLV): Cukey_'s VIP page
 OUT = os.path.join(ROOT, "docs", "early.json")
-MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
+MARKETS = {"ncaab": ("spread", "total")}
 MIN_CLV = 0.01
 MIN_SHOW = 3          # +Early's list, and the plays both models lock (+CLV / Cukey_'s VIP), are plays +Early has at this many units and up (Mike, Dec 29-30; past ones too)
 MAX_AGE = {("ncaab", "total"): 20, ("nhl", "total"): 120, ("ncaab", "spread"): 240}     # minutes after the line went up
@@ -58,8 +57,7 @@ REPLAY_FROM = "2026-12-08"          # results start here: the first day Bet Slip
 # Shown on the Compare view next to the real record.
 # Plays of MIN_SHOW units and up only, at a flat 1u.
 TEST = [dict(key=["ncaab", "spread"], n=460, clv=0.0303, roi=0.0677),
-        dict(key=["ncaab", "total"], n=965, clv=0.0534, roi=0.1347),
-        dict(key=["nhl", "total"], n=73, clv=0.0515, roi=0.2526)]
+        dict(key=["ncaab", "total"], n=965, clv=0.0534, roi=0.1347)]
 
 # +Both: the two models' walk-forward tests, only where they took the same side (2025-26 and this season to Dec 7)
 TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": dict(n=405, clv=0.0678, roi=0.2153)}      # to Dec 28, +Early at MIN_SHOW units and up
@@ -71,7 +69,7 @@ TEST_BOTH = {"ncaab|spread": dict(n=46, clv=0.0609, roi=0.2027), "ncaab|total": 
 # what 2024-25 showed (spreads all of it, totals 60%; NHL had too few bets, so half) and moves with live closing CLV, the
 # starting value counting as much as TRUST_N live bets. Tested on 2025-26 and 2026-27 it beat flat units on ROI (10.5% /
 # 9.8% vs 8.7% / 7.5%); full Kelly added little growth for much deeper drawdowns.
-TRUST0 = {("ncaab", "spread"): 1.0, ("ncaab", "total"): 0.6, ("nhl", "total"): 0.5}
+TRUST0 = {("ncaab", "spread"): 1.0, ("ncaab", "total"): 0.6}
 TRUST_N, KELLY, UNIT_PCT, U_MIN, U_MAX = 150, 0.5, 0.005, 1.0, 10.0
 SIZING = 2         # bump when the size rule changes: bets sized under an older version are resized once
 
@@ -609,7 +607,7 @@ def run(now=None):
         st["at"] = now.isoformat(timespec="minutes")
         save(os.path.join(DIR, "state.json"), st)
     LIVE_FROM.update(st)
-    bets = load(P_BETS, {}) or {}
+    bets = {k: b for k, b in (load(P_BETS, {}) or {}).items() if b["sport"] in MARKETS}          # a sport taken off (NHL, Dec 30) goes completely
     for b in bets.values():             # bets sized under an older rule: same edge and trust, today's scale
         if b.get("sizing") != SIZING:
             b.setdefault("trust", TRUST0[(b["sport"], b["mkt"])])
@@ -618,7 +616,7 @@ def run(now=None):
             b.update(units=u, sizing=SIZING)
     G = {sp: games(sp) for sp in MARKETS}
     if not st.get("restore_v1"):                 # Dec 28: the first replay as it was, minus only the reversed lines (a rebuild had
-        R0 = load(os.path.join(DIR, "restore.json"), {}) or {}          # reshuffled real bets too); every live bet stays
+        R0 = {k: b for k, b in (load(os.path.join(DIR, "restore.json"), {}) or {}).items() if b["sport"] in MARKETS}          # reshuffled real bets too); every live bet stays
         if R0:
             bets = dict(R0, **{k: b for k, b in bets.items() if not b.get("replay")})
             st.update(replay_v=REPLAY_V, restore_v1=now.isoformat(timespec="minutes"))
@@ -627,11 +625,6 @@ def run(now=None):
         bets = {k: b for k, b in bets.items() if not b.get("replay")}
         print("early: replayed", backfill(now, bets, G), "bets since", REPLAY_FROM)
         st.update(replayed=now.isoformat(timespec="minutes"), replay_v=REPLAY_V)
-        save(os.path.join(DIR, "state.json"), st)
-    if not st.get("nhl_v2"):                     # Dec 29: NHL totals need +All's fair total to agree. Only the NHL replay is redone
-        bets = {k: b for k, b in bets.items() if not (b["sport"] == "nhl" and b.get("replay"))}
-        print("early: NHL replayed under the agreement rule:", backfill(now, bets, G, only="nhl"), "bets")
-        st["nhl_v2"] = now.isoformat(timespec="minutes")
         save(os.path.join(DIR, "state.json"), st)
     head = _sh("git rev-parse HEAD", CK).stdout.strip()
     if head != st.get("head"):                   # new lines are in: remember each open bet's CLV from the run before (the arrow on the Plays tabs)
