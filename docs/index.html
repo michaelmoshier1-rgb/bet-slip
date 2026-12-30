@@ -1165,10 +1165,13 @@ function earlyTable(bs, Dd, money, log) {   // Tip / Bet (price) / CLV / Units: 
         ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : ''}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
-// ---- Posts: ready-to-copy posts for +Cukey plays, the same ones Cukey_ shows (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
+// ---- Posts: ready-to-copy posts: Cukey_'s regular plays before tip, winners (VIP ones marked), and the day's results (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
 const nm = b => b.mkt === 'total' ? `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line}` : `${b.side === 'home' ? b.home_name : b.away_name} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
-const plays = () => ((DE && DE.bets) || []).filter(b => b.result !== 'void').map(b => ({...b, res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: '+Cukey', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
+// The same plays as Cukey_: VIP = +CLV at its own size, regular = the +Cukey plays that aren't also +CLV
+const gid = b => b.key.split('|').slice(1).join('|'), isV = b => b.key.startsWith('both|');
+const cards = () => { const V = ((DE && DE.both && DE.both.bets) || []).filter(b => b.result !== 'void'), on = new Set(V.map(gid)); return [...((DE && DE.bets) || []).filter(b => b.result !== 'void' && !on.has(gid(b))), ...V]; };
+const plays = () => cards().map(b => ({...b, vip: isV(b), res: GRADED(b.result) ? b.result : null, market: b.mkt, mname: isV(b) ? '🔒 VIP' : '+Cukey', play: `${nm(b)} (${fmtOdds(Math.round(b.price))})`}));
 const WINTXT = {};
 const C = x => x.charAt(0).toUpperCase() + x.slice(1);
 const OPEN = ['Never a doubt.', 'Cukey always knows. 🥒', 'Pickled to perfection.', 'Dill with it.', 'Brine time. 🥒',
@@ -1220,7 +1223,7 @@ function winPosts() {                   // graded WINS from Cukey_ plays, today'
       while ((used.has(i) || usedO.has(i % OPEN.length) || usedC.has(Math.floor(i / OPEN.length))) && tries++ < CHEERS.length) i = (i + 7) % CHEERS.length;
       used.add(i); usedO.add(i % OPEN.length); usedC.add(Math.floor(i / OPEN.length));
       let k = (h >>> 5) % KICK.length; while (usedK.has(k) && usedK.size < KICK.length) k = (k + 1) % KICK.length; usedK.add(k);
-      const u = (b.profit || 0), head = `${play} | +${u.toFixed(1)}u ✅\n——————\n`;
+      const u = (b.profit || 0), head = `${b.vip ? '🔒 VIP LOCK\n' : ''}${play} | +${u.toFixed(1)}u ✅\n——————\n`;
       let txt = `${head}${CHEERS[i](tname)} ${KICK[k]}`;
       if ([...txt].length > 280) txt = `${head}${CHEERS[i](tname)}`;
       WINTXT[b.key] = [...txt].length <= 280 ? txt : txt.slice(0, 277) + '…';
@@ -1239,11 +1242,13 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const em = x => x > 0.0001 ? '✅' : x < -0.0001 ? '❌' : '➖';
   const tally = bs => ({w: bs.filter(b => b.res === 'win').length, l: bs.filter(b => b.res === 'loss').length,
     p: bs.filter(b => b.res === 'push').length, u: bs.reduce((a, b) => a + (b.profit || 0), 0)});
+  const v = g.filter(b => b.vip), tv = tally(v);
   const wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
   const sp = {}; g.forEach(b => (sp[b.sport] = sp[b.sport] || []).push(b));
   const rows = Object.entries(sp).map(([k, bs]) => [k, tally(bs)]).sort((a, b) => b[1].u - a[1].u);
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
-  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n') : '';
+  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n')
+    + (v.length ? `\n\n🔒 VIP LOCKS\n${wl(tv)} | ${u1(tv.u)} ${em(tv.u)}` : '') : '';          // the day's total (VIP included) by sport, then the VIP plays alone
   return {text, day, lbl, pend, n: ps.length};
 }
 function postsTab() {
@@ -1261,8 +1266,9 @@ function postsTab() {
 let RECAP = '', RECAP0 = '';
 function postsList(none) {
   const now = Date.now();
-  const open = plays().filter(b => b.result === 'pending' && new Date(b.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start));
-  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a +Cukey play locks, and disappears at tip-off.</div>';
+  const open = plays().filter(b => !b.vip && b.result === 'pending' &&          // VIP plays never get a pre-game post
+    new Date(b.start).getTime() > now).sort((a, b) => a.start.localeCompare(b.start));
+  if (!open.length) return none ? '' : '<div class="empty" style="text-align:center;padding:18px 6px">No open plays right now. A write-up posts here as soon as a regular (non-VIP) play locks, and disappears at tip-off.</div>';
   return open.map(b => { const w = b.post ? {text: b.post} : null;
     return `<div class="panel post"><div class="ph"><span>${tm(b.start)} · ${b.mname} · ${b.units}u</span>${w ? `<button class="cpy" data-k="${b.key}">Copy</button>` : ''}</div>
       ${w ? `<pre class="ptxt" id="pt-${b.key.replace(/\W/g, '')}">${w.text.replace(/</g, '&lt;')}</pre><div class="pmeta">${w.text.length}/280</div>`
