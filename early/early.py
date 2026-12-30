@@ -41,6 +41,7 @@ from vault.util import ET, am_dec, am_prob, load, ncdf, nppf, parse_t, save     
 DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
 P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.json")
+P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays both models lock (+CLV): Cukey_'s VIP page
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total"), "nhl": ("total",)}
 MIN_CLV = 0.01
@@ -561,16 +562,16 @@ def write_post(b, teams, lg):
     return head + ("\n\n" + "\n".join(stats) if stats else "")
 
 
-def add_posts(X, slip, now):
+def add_posts(X, slip, now, path=P_POSTS):
     """Write each play's post once, the moment it locks, and keep it: the stats stay as they were at the lock."""
-    P, new = load(P_POSTS, {}) or {}, 0
+    P, new = load(path, {}) or {}, 0
     teams, lg = {str(t["id"]): t for t in ((slip.get("teams") or {}).get("ncaab") or [])}, (slip.get("leagues") or {}).get("ncaab") or slip.get("league")
     for b in X:
         if b["key"] not in P and parse_t(b["start"]) > now:        # never written after the fact
             P[b["key"]], new = dict(text=write_post(b, teams, lg), at=now.isoformat(timespec="minutes")), new + 1
         b["post"] = (P.get(b["key"]) or {}).get("text")
     if new:
-        save(P_POSTS, P)
+        save(path, P)
 
 
 def clv_series(path, now, B):
@@ -594,6 +595,7 @@ def export(now, bets, G=None):
     pair = {b["key"].replace("both|", "early|", 1) for b in X}          # +Early's side of each +Cukey play, any size: the line and price menus size from it
     A, B = B, shown(B, G)
     add_posts(B, slip, now)
+    add_posts(X, slip, now, P_VIP)
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
