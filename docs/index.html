@@ -1244,8 +1244,9 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
     p: bs.filter(b => b.res === 'push').length, u: bs.reduce((a, b) => a + (b.profit || 0), 0)});
   const v = g.filter(b => b.vip), tv = tally(v);
   const wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
-  // the day's total is +Cukey's results, VIP plays included, at +Cukey's size (as on Cukey_); the VIP line under it uses VIP's own size
-  const all = ((DE && DE.bets) || []).filter(b => counts(b) && et(b.start) === day && GRADED(b.result)).map(b => ({...b, res: b.result}));
+  // the day's total is every play that day, VIP ones included (also the ones +Cukey had under 3u), all at +Cukey's size; the VIP line under it is just the VIP plays, at VIP's own size
+  const vk = new Set(v.map(gid)), ck = new Set(((DE && DE.bets) || []).map(gid));
+  const all = [...((DE && DE.bets) || []), ...((DE && DE.both && DE.both.early) || []).filter(b => vk.has(gid(b)) && !ck.has(gid(b)))].filter(b => counts(b) && et(b.start) === day && GRADED(b.result)).map(b => ({...b, res: b.result}));
   const sp = {}; all.forEach(b => (sp[b.sport] = sp[b.sport] || []).push(b));
   const rows = Object.entries(sp).map(([k, bs]) => [k, tally(bs)]).sort((a, b) => b[1].u - a[1].u);
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
