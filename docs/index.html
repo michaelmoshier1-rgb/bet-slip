@@ -1244,10 +1244,10 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const v = g.filter(b => b.vip), tv = tally(v);
   const wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
   // free plays and VIP plays apart, as on Cukey_: no play is in both lines (g holds each play once, VIP ones at VIP's size)
-  const fr = g.filter(b => !b.vip), tf = tally(fr);
+  const fr = g.filter(b => !b.vip), tf = tally(fr), tg = tally(g);      // tg = the whole day, both added up
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
   const part = (n, t) => `${n}\n${wl(t)} | ${u1(t.u)} ${em(t.u)}`;
-  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + [fr.length ? part('Free Plays', tf) : '', v.length ? part('⭐ VIP', tv) : ''].filter(Boolean).join('\n\n') : '';
+  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n${wl(tg)} | ${u1(tg.u)}\n———\n` + [fr.length ? part('Free Plays', tf) : '', v.length ? part('⭐ VIP', tv) : ''].filter(Boolean).join('\n\n') : '';
   return {text, day, lbl, pend, n: ps.length};
 }
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
