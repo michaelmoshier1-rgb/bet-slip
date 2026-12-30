@@ -1165,7 +1165,7 @@ function earlyTable(bs, Dd, money, log) {   // Tip / Bet (price) / CLV / Units: 
         ${money ? `<td class="ckc" data-k="${b.key}" role="checkbox" tabindex="0" aria-label="Mark this play" aria-checked="${!!CHK[b.key]}"><i class="ck${CHK[b.key] ? ' on' : ''}"></i></td>` : ''}<td class="${c == null ? '' : cls(c)}">${c == null ? '—' : log ? sgnP(c * 100, 1) + '%' : Math.abs(c * 100).toFixed(1) + '%' + clvDir(b, c)}</td>
         <td class="${g ? cls(b.profit) : ''}"><span class="u">${g ? sgnP(b.profit, 1) + 'u' : b.result === 'void' ? 'void' : money ? (u => u ? u + 'u' : '<em class="ps">Pass</em>')(myUnits(b)) : b.units + 'u'}</span>${money && b.result !== 'void' ? ((v, sg) => `<span class="ud" data-u="${v}" data-s="${sg}">${v ? (t => t && sg + t)(unit$(v)) : ''}</span>`)(g ? myProfit(b) : myUnits(b), !g || !myProfit(b) ? '' : myProfit(b) > 0 ? '+' : '−') : ''}</td></tr>`; }).join('') + `</table>`;
 }
-// ---- Posts: ready-to-copy posts: Cukey_'s regular plays before tip, winners (VIP ones marked), and the day's results (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
+// ---- Posts: ready-to-copy posts: Cukey_'s regular plays before tip, a "new VIP play" tweet when one locks (without the pick), winners (VIP ones marked), and the day's results (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
 const POSTS = (() => {
 const nm = b => b.mkt === 'total' ? `${b.away_name}/${b.home_name} ${b.side === 'over' ? 'o' : 'u'}${b.line}` : `${b.side === 'home' ? b.home_name : b.away_name} ${fmtLine(b.side === 'home' ? b.line : -b.line)}`;
 // The same plays as Cukey_: VIP = +CLV at its own size, regular = the +Cukey plays that aren't also +CLV
@@ -1254,6 +1254,14 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
     + (v.length ? `${rows.length ? '\n\n' : ''}🔒 VIP\n${wl(tv)} | ${u1(tv.u)} ${em(tv.u)}` : '') : '';          // the day's total by sport, then the VIP plays alone
   return {text, day, lbl, pend, n: ps.length};
 }
+function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
+  const V = plays().filter(b => b.vip).sort((a, b) => a.locked_at.localeCompare(b.locked_at));
+  const day = b => new Date(b.start).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric'});
+  return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
+    const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
+    WINTXT[k] = `🔒 New VIP play just posted\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''}\n\nIt's live now in the VIP tab.`;
+    return `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`; }).join('');
+}
 function postsTab() {
   const R = recap(1), T = recap(0); RECAP = R.text; RECAP0 = T.text;
   const tbox = T.n && !T.pend && T.text ? `<div class="panel post recap"><div class="ph"><span>Today's results · ${T.lbl}</span><button class="cpy" data-k="__recap0">Copy</button></div>
@@ -1264,7 +1272,7 @@ function postsTab() {
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'}), td = et(Date.now());
   const none = !plays().some(b => et(b.start) === td);
   const nbox = none ? `<div class="panel post"><div class="ph"><span>Today · no plays</span><button class="cpy" data-k="__none">Copy</button></div><pre class="ptxt">No Plays Today</pre></div>` : '';
-  return tbox + rbox + winPosts() + nbox + postsList(none);
+  return vipNews() + tbox + rbox + winPosts() + nbox + postsList(none);
 }
 let RECAP = '', RECAP0 = '';
 function postsList(none) {
