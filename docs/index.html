@@ -1222,7 +1222,7 @@ function winPosts() {                   // graded WINS from Cukey_ plays, today'
       while ((used.has(i) || usedO.has(i % OPEN.length) || usedC.has(Math.floor(i / OPEN.length))) && tries++ < CHEERS.length) i = (i + 7) % CHEERS.length;
       used.add(i); usedO.add(i % OPEN.length); usedC.add(Math.floor(i / OPEN.length));
       let k = (h >>> 5) % KICK.length; while (usedK.has(k) && usedK.size < KICK.length) k = (k + 1) % KICK.length; usedK.add(k);
-      const u = (b.profit || 0), head = `${b.vip ? '🔒 VIP LOCK\n' : ''}${play} | +${u.toFixed(1)}u ✅\n——————\n`;
+      const u = (b.profit || 0), head = `${b.vip ? '⭐ VIP LOCK ⭐\n' : ''}${play} | +${u.toFixed(1)}u ${b.vip ? '✅✅✅' : '✅'}\n——————\n`;
       let txt = `${head}${CHEERS[i](tname)} ${KICK[k]}`;
       if ([...txt].length > 280) txt = `${head}${CHEERS[i](tname)}`;
       WINTXT[b.key] = [...txt].length <= 280 ? txt : txt.slice(0, 277) + '…';
