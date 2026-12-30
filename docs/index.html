@@ -1299,8 +1299,8 @@ function drawEarly(m, Dd, now) {
   else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
   else drawPlays(e, Dd, now);
 }
-// +CLV: your bankroll (kept on this device), 1u = 4% of it, and what each of today's plays comes to
-const UNIT_BOTH = .04, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
+// +CLV: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
+const UNIT_BOTH = .02, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
 const bk$ = v => '$' + Math.round(v).toLocaleString('en-US');      // whole dollars
 const unit$ = u => myBank() > 0 ? bk$(Math.abs(u) * UNIT_BOTH * myBank()) : '';
 const bankBar = () => `<div class="bkbar"><label for="bk">Bankroll</label><span class="bkin">$<input id="bk" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="${myBank() ? myBank().toLocaleString('en-US') : ''}"></span><span class="bk1">1u = <b>${unit$(1) || '$—'}</b></span></div>`;
