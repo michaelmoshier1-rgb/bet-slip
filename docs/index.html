@@ -1250,7 +1250,7 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const rows = Object.entries(sp).map(([k, bs]) => [k, tally(bs)]).sort((a, b) => b[1].u - a[1].u);
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
   const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n')
-    + (v.length ? `${rows.length ? '\n\n' : ''}🔒 VIP\n${wl(tv)} | ${u1(tv.u)} ${em(tv.u)}` : '') : '';          // the day's total by sport, then the VIP plays alone
+    + (v.length ? `${rows.length ? '\n\n' : ''}⭐ VIP\n${wl(tv)} | ${u1(tv.u)} ${em(tv.u)}` : '') : '';          // the day's total by sport, then the VIP plays alone
   return {text, day, lbl, pend, n: ps.length};
 }
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
