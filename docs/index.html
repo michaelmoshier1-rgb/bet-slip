@@ -1259,7 +1259,7 @@ function vipNews() {                    // "a VIP play is up" tweet for each ope
   const day = b => new Date(b.start).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric'});
   return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
     const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
-    WINTXT[k] = `🔒 New VIP play just posted\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''}\n\nIt's live now in the VIP tab.`;
+    WINTXT[k] = `🔒 New VIP play just posted\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nIt's live now in the VIP tab.`;
     return `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`; }).join('');
 }
 function postsTab() {
