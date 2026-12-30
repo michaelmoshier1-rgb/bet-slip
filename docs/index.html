@@ -1243,14 +1243,11 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
     p: bs.filter(b => b.res === 'push').length, u: bs.reduce((a, b) => a + (b.profit || 0), 0)});
   const v = g.filter(b => b.vip), tv = tally(v);
   const wl = x => `${x.w}-${x.l}${x.p ? '-' + x.p : ''}`;
-  // the day's total is every play that day, VIP ones included (also the ones +Cukey had under 3u), all at +Cukey's size; the VIP line under it is just the VIP plays, at VIP's own size
-  const vk = new Set(v.map(gid)), ck = new Set(((DE && DE.bets) || []).map(gid));
-  const all = [...((DE && DE.bets) || []), ...((DE && DE.both && DE.both.early) || []).filter(b => vk.has(gid(b)) && !ck.has(gid(b)))].filter(b => counts(b) && et(b.start) === day && GRADED(b.result)).map(b => ({...b, res: b.result}));
-  const sp = {}; all.forEach(b => (sp[b.sport] = sp[b.sport] || []).push(b));
-  const rows = Object.entries(sp).map(([k, bs]) => [k, tally(bs)]).sort((a, b) => b[1].u - a[1].u);
+  // free plays and VIP plays apart, as on Cukey_: no play is in both lines (g holds each play once, VIP ones at VIP's size)
+  const fr = g.filter(b => !b.vip), tf = tally(fr);
   const lbl = new Date(day + 'T12:00:00').toLocaleDateString('en-US', {weekday: 'long', month: 'short', day: 'numeric'});
-  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + rows.map(([k, x]) => `${k.toUpperCase()}\n${wl(x)} | ${u1(x.u)} ${em(x.u)}`).join('\n\n')
-    + (v.length ? `${rows.length ? '\n\n' : ''}⭐ VIP\n${wl(tv)} | ${u1(tv.u)} ${em(tv.u)}` : '') : '';          // the day's total by sport, then the VIP plays alone
+  const part = (n, t) => `${n}\n${wl(t)} | ${u1(t.u)} ${em(t.u)}`;
+  const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n———\n` + [fr.length ? part('Free Plays', tf) : '', v.length ? part('⭐ VIP', tv) : ''].filter(Boolean).join('\n\n') : '';
   return {text, day, lbl, pend, n: ps.length};
 }
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
