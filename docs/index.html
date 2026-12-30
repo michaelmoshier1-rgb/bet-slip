@@ -1257,9 +1257,9 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
   const V = plays().filter(b => b.vip).sort((a, b) => a.locked_at.localeCompare(b.locked_at));
   const day = b => new Date(b.start).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric'});
-  const g = V.filter(b => b.res && counts(b)), w = g.filter(b => b.res === 'win').length, l = g.filter(b => b.res === 'loss').length, pu = g.length - w - l, u = g.reduce((a, b) => a + (b.profit || 0), 0);
-  // live plays only (Dec 29 on), so it needs no backtest label
-  const rec = !g.length ? '' : `\n\nVIP record since Dec 29\n${w}-${l}${pu ? '-' + pu : ''} | ${u < 0 ? '-' : '+'}${Math.abs(u).toFixed(1)}u`;
+  const g = V.filter(b => b.res), w = g.filter(b => b.res === 'win').length, l = g.filter(b => b.res === 'loss').length, pu = g.length - w - l, u = g.reduce((a, b) => a + (b.profit || 0), 0);
+  // the season record, same as Cukey_'s VIP line; it says so while it still counts plays from before they were live
+  const rec = !g.length ? '' : `\n\nVIP season record\n${w}-${l}${pu ? '-' + pu : ''} | ${u < 0 ? '-' : '+'}${Math.abs(u).toFixed(1)}u${g.some(b => !counts(b)) ? ' (backtest included)' : ''}`;
   return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
     const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
     WINTXT[k] = `🔒 New VIP play just posted\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nLive now in the VIP tab.${rec}`;
