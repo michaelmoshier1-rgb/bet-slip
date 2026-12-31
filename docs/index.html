@@ -373,7 +373,7 @@ let DE = null;                      // the +Cukey tab's own bets (early.json in 
 const isE = () => TAB === 'early' || TAB === 'both';          // +VIP = plays locked by +Cukey and Bet Slip on the same side; same views as +Cukey
 const isP = () => TAB === 'posts', isS = () => TAB === 'sales', mTab = () => isE() || isP() || isS() ? TAB : 'slip';
 const ED = () => TAB === 'both' ? (DE && DE.both) : DE;
-const src = () => isE() || isP() ? (ED() || {bets: []}) : D_;
+const src = () => isE() || isP() || isS() ? (ED() || {bets: []}) : D_;
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
 const SPORT_KEYS = ['ncaab'];
