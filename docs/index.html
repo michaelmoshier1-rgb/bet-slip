@@ -354,6 +354,7 @@ details.mdl .body{padding:0 12px 12px}
 .b2{font-size:13px;color:#cfcfd4;overflow-wrap:anywhere;margin:2px 0 5px}.b2 .bad,.b3 .en{color:var(--red)}.b3{font-size:12px;color:var(--muted);margin-top:2px}.b3 .ac{color:var(--aqua);font-weight:600}.snote{text-align:center;color:var(--muted);font-size:11.5px;margin:4px 0 14px}
 .sgn{text-align:center;padding:26px 18px}.sgn p{color:var(--muted);font-size:13.5px;margin:6px 0 16px}.sbtn{display:inline-block;background:var(--gold);color:#000;font-weight:700;font-size:14px;border-radius:999px;padding:10px 26px;text-decoration:none}
 @media(max-width:359px){.sk b{font-size:16px}#master button{font-size:12px;padding-left:3px;padding-right:3px}}
+@media(max-width:480px){#master{margin-left:12px;margin-right:12px}#master button{font-size:13px;letter-spacing:.1px;padding:0 8px}}@media(max-width:359px){#master{margin-left:8px;margin-right:8px}#master button{font-size:11.5px;letter-spacing:0;padding:0 5px}}      /* five tabs on a phone */
 </style>
 </head>
 <body>
@@ -361,7 +362,7 @@ details.mdl .body{padding:0 12px 12px}
   <h1 class="logo"><i role="img" aria-label="logo"></i></h1>
   <div class="meta" id="meta">Loading…</div>
 </header>
-<nav id="master"><button data-m="both">+VIP</button><button data-m="slip" hidden>+BetSlip</button><button data-m="early">+Cukey</button><button data-m="posts">Posts</button><button data-m="sales">VIP Sales</button></nav>
+<nav id="master"><button data-m="both">+VIP</button><button data-m="early">+Cukey</button><button data-m="slip">+BetSlip</button><button data-m="posts">Posts</button><button data-m="sales">VIP Sales</button></nav>
 <nav id="tabs"><button data-t="slip">Plays</button><button data-t="log">Bet Log</button><button data-t="res">Results</button><button data-t="model">Models</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
@@ -381,12 +382,12 @@ const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl
 const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let TAB = (() => { try { return localStorage.getItem('bs2_tab') || 'slip'; } catch (e) { return 'slip'; } })();
+let TAB = (() => { try { return localStorage.getItem('bs2_tab') || 'early'; } catch (e) { return 'early'; } })();
 const byHash = () => { if (location.hash.startsWith('#sales=')) { keep('bs2_sales', decodeURIComponent(location.hash.slice(7))); TAB = 'sales'; keep('bs2_tab', TAB); history.replaceState(null, '', location.pathname); return true; }      // back from signing in to VIP Sales
   if (location.hash === '#posts') { TAB = 'posts'; history.replaceState(null, '', location.pathname); return true; } };   // win alerts open the Posts tab
 byHash();
 window.addEventListener('hashchange', () => { if (byHash()) render(); });
-const SLIP_ON = false;          // +BetSlip's tab is hidden for now (Dec 29); its model keeps running because +VIP needs it. To bring it back: true here, and drop `hidden` on its button
+const SLIP_ON = true;           // +BetSlip's tab (hidden Dec 29-31). To hide it again: false here, and `hidden` on its button; +VIP needs its model either way
 if (!SLIP_ON && mTab() === 'slip') TAB = 'early';          // a phone that was last on +BetSlip opens on +Cukey instead
 let MT = (() => { try { return localStorage.getItem('bs2_mt') || 'model'; } catch (e) { return 'model'; } })();
 let MS = (() => { try { return localStorage.getItem('bs2_ms') || 'ncaab'; } catch (e) { return 'ncaab'; } })();
