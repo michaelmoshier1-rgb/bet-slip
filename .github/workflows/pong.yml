@@ -1,0 +1,57 @@
+name: pong
+# +Pong (table tennis totals, tracking only). Stays up ~5.5 hours and hands off to the next run, like early.yml.
+# Needs the repo secret BETSAPI_TOKEN; without it the hourly timer starts, sees no key and stops.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: How long to stay up
+        default: "325"
+  push:
+    branches: [main]
+    paths: ["pong/pong.py", ".github/workflows/pong.yml"]
+  schedule:
+    - cron: "52 * * * *"
+permissions:
+  contents: write
+  actions: write      # so it can start the next one
+concurrency:
+  group: pong
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+jobs:
+  pong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      BETSAPI_TOKEN: ${{ secrets.BETSAPI_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: env.BETSAPI_TOKEN != ''
+        run: pip install numpy requests scikit-learn
+      - if: env.BETSAPI_TOKEN != ''
+        uses: actions/cache/restore@v4      # the match archive: kept out of this public repo
+        with:
+          path: pong/cache
+          key: pong-db-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: pong-db-
+      - id: run
+        if: env.BETSAPI_TOKEN != ''
+        run: |
+          git config user.name "bet-slip-bot"
+          git config user.email "bet-slip-bot@users.noreply.github.com"
+          python pong/pong.py --loop ${{ inputs.minutes || 325 }}
+      - if: always() && env.BETSAPI_TOKEN != ''
+        uses: actions/cache/save@v4
+        with:
+          path: pong/cache
+          key: pong-db-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Start the next one
+        if: success() && env.BETSAPI_TOKEN != ''      # a refused key stops here; the hourly timer tries again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: for i in 1 2 3 4 5; do gh workflow run pong.yml -R "${{ github.repository }}" --ref main && break; sleep 20; done

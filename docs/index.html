@@ -355,6 +355,7 @@ details.mdl .body{padding:0 12px 12px}
 .sgn{text-align:center;padding:26px 18px}.sgn p{color:var(--muted);font-size:13.5px;margin:6px 0 16px}.sbtn{display:inline-block;background:var(--gold);color:#000;font-weight:700;font-size:14px;border-radius:999px;padding:10px 26px;text-decoration:none}
 @media(max-width:359px){.sk b{font-size:16px}#master button{font-size:12px;padding-left:3px;padding-right:3px}}
 @media(max-width:480px){#master{margin-left:12px;margin-right:12px}#master button{font-size:13px;letter-spacing:.1px;padding:0 8px}}@media(max-width:359px){#master{margin-left:8px;margin-right:8px}#master button{font-size:11.5px;letter-spacing:0;padding:0 5px}}      /* five tabs on a phone */
+@media(max-width:480px){#master{margin-left:6px;margin-right:6px}#master button{font-size:12px;letter-spacing:0;padding:0 6px}}@media(max-width:374px){#master button{font-size:10.5px;padding:0 4px}}      /* six with +Pong */
 </style>
 </head>
 <body>
@@ -362,7 +363,7 @@ details.mdl .body{padding:0 12px 12px}
   <h1 class="logo"><i role="img" aria-label="logo"></i></h1>
   <div class="meta" id="meta">Loading…</div>
 </header>
-<nav id="master"><button data-m="both">+VIP</button><button data-m="early">+Cukey</button><button data-m="slip">+BetSlip</button><button data-m="posts">Posts</button><button data-m="sales">VIP Sales</button></nav>
+<nav id="master"><button data-m="both">+VIP</button><button data-m="early">+Cukey</button><button data-m="slip">+BetSlip</button><button data-m="pong">+Pong</button><button data-m="posts">Posts</button><button data-m="sales">VIP Sales</button></nav>
 <nav id="tabs"><button data-t="slip">Plays</button><button data-t="log">Bet Log</button><button data-t="res">Results</button><button data-t="model">Models</button><button data-t="rate">Ratings</button></nav>
 <main id="main"></main>
 <script>
@@ -371,14 +372,16 @@ const REPO = 'michaelmoshier1-rgb/cukey';
 const SRC = [`https://raw.githubusercontent.com/${REPO}/main/docs/slip.json`, 'https://michaelmoshier1-rgb.github.io/cukey/slip.json'];   // repo copy first: current even when Pages publishing fails
 // Names (Dec 29): in the code and data, both = +VIP (was +Both, +Cukey, then +CLV until Dec 30) and early = +Cukey (was +Early)
 let DE = null;                      // the +Cukey tab's own bets (early.json in this repo); every other tab reads D_
-const isE = () => TAB === 'early' || TAB === 'both';          // +VIP = plays locked by +Cukey and Bet Slip on the same side; same views as +Cukey
+let DP = null;                      // +Pong: table tennis totals, tracking only (pong.json, from pong/pong.py)
+const isT = () => TAB === 'pong';
+const isE = () => TAB === 'early' || TAB === 'both' || isT();          // +VIP = plays locked by +Cukey and Bet Slip on the same side; same views as +Cukey
 const isP = () => TAB === 'posts', isS = () => TAB === 'sales', mTab = () => isE() || isP() || isS() ? TAB : 'slip';
-const ED = () => TAB === 'both' ? (DE && DE.both) : DE;
+const ED = () => isT() ? DP : TAB === 'both' ? (DE && DE.both) : DE;
 const src = () => isE() || isP() || isS() ? (ED() || {bets: []}) : D_;
 let D_ = null, D = null;            // D_ = data, D = alias used by the model/lines code
 const DAY_RESET_HOUR = 4;
 const SPORT_KEYS = ['ncaab'];
-const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA', atpc: 'Challenger', wtac: 'WTA 125'};
+const SPORT_LABEL = {nfl: 'NFL', ncaaf: 'NCAAF', nba: 'NBA', ncaab: 'NCAAB', nhl: 'NHL', epl: 'EPL', atp: 'ATP', wta: 'WTA', atpc: 'Challenger', wtac: 'WTA 125', pong: 'TT Elite'};
 const OPEN = new Set(), OPENG = new Set();
 let OPENED = false;
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -436,7 +439,7 @@ function betText(b) {
 function combined() {
   const s = src();
   return ((s && s.bets) || []).map(b => ({...b, src: 'o', start_et: b.start, text: betText(b),
-    tag: lbl(b.sport), tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
+    tag: b.sport === 'pong' ? pongTag(b) : lbl(b.sport), tv: b.tv ? [b.tv] : [], live: {clv: b.live_clv}}));
 }
 
 // ---- lock times: every bet locks at its sport's lock time before tip (15-min grid) ----
@@ -1102,7 +1105,7 @@ function drawXP(all) {   // tracking only: cumulative expected (CLV), actual, fl
   const g = all.filter(b => GRADED(b.result) && b.result !== 'void').sort((a, b) => a.date.localeCompare(b.date));
   if (!g.length) { el.innerHTML = '<div class="empty">No graded bets yet.</div>'; document.getElementById('xleg').innerHTML = ''; return; }
   const days = [...new Set(g.map(b => b.date))].sort(); let xe = 0, xa = 0, xf = 0, xy = 0, br = KB0;
-  const cu = TAB === 'both' ? UNIT_BOTH : (DE && DE.unit_pct) || .005, cb0 = 1 / cu; let cb = cb0;      // compounded daily, in units: the bankroll starts at 1/cu units, and each day's 1u is that share of what it has grown to
+  const cu = TAB === 'both' ? UNIT_BOTH : isT() ? .01 : (DE && DE.unit_pct) || .005, cb0 = 1 / cu; let cb = cb0;      // compounded daily, in units: the bankroll starts at 1/cu units, and each day's 1u is that share of what it has grown to
   const MY = [], hasMy = false;   // My bets line removed
   const K = (D_ && D_.kelly) || {}, kh = K.hist || {}, cap = K.day_cap || 0.3;
   const kp = b => b.kpct || kh[b.date] || K.unit_pct || 0.02;      // the Kelly 1u (share of bankroll) for that bet
@@ -1349,15 +1352,38 @@ return {html: postsTab, bind: bindPosts};
 })();
 function renderEarly(m, Dd, now) { drawEarly(m, Dd, now); fitEarly(); }
 function drawEarly(m, Dd, now) {
-  m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['mod', 'Models'], ['cmp', 'Compare']].map(([k, n]) => `<button data-e="${k}" class="${k === ESUB ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
+  m.innerHTML = `<nav id="esub">${[['slip', 'Plays'], ['log', 'Bet Log'], ['res', 'Results'], ['mod', 'Models'], ['cmp', 'Compare']].filter(x => !isT() || x[0] !== 'cmp').map(([k, n]) => `<button data-e="${k}" class="${k === (isT() && ESUB === 'cmp' ? 'slip' : ESUB) ? 'on' : ''}">${n}</button>`).join('')}</nav><div id="ebody"></div>`;
   m.querySelectorAll('#esub button').forEach(b => b.onclick = () => { ESUB = b.dataset.e; keep('bs2_esub', ESUB); render(); });
   const e = document.getElementById('ebody');
   if (!ED()) { e.innerHTML = '<div class="panel"><div class="empty">Loading…</div></div>'; return; }
   if (ESUB === 'log') renderLog(e, Dd);
   else if (ESUB === 'res') renderResults(e, Dd);
-  else if (ESUB === 'mod') renderEarlyModels(e);
-  else if (ESUB === 'cmp') e.innerHTML = earlyCompare();
+  else if (ESUB === 'mod') isT() ? pongModel(e) : renderEarlyModels(e);
+  else if (ESUB === 'cmp' && !isT()) e.innerHTML = earlyCompare();
   else drawPlays(e, Dd, now);
+}
+// ---- +Pong: table tennis match totals. Paper bets at 1u; nothing here is posted, alerted or sold ----
+function pongTag(b) {             // why it was picked, and the worst number still worth taking at that price
+  const i = b.info || {}, o = b.side === 'over', s = i.l20 == null ? null : Math.round((o ? i.l20 : 1 - i.l20) * 100);
+  return `${i.h2h || 0} meetings · ${s == null ? '' : s + '% of last 20 · '}OK to ${b.good}`;
+}
+function pongBar() {
+  const s = (DP && DP.status) || {}, x = DP && DP.exam, n = v => (v || 0).toLocaleString('en-US');
+  const box = (c, t, d) => `<div class="panel" style="margin:0 0 12px;border-color:${c}"><h3 style="color:${c};margin-bottom:5px">${t}</h3><div style="font-size:13px;line-height:1.5;color:#cfcfd4">${d}</div></div>`;
+  if (s.state === 'key') return box('var(--gold)', 'Waiting for data', 'Add the BetsAPI key to start loading matches. No plays until the model has taken its exam.');
+  if (s.state === 'refused') return box('var(--red)', 'Data key refused', 'BetsAPI turned the key down. Check that the table tennis plan is active and the key is right.');
+  if (!x) return box('var(--gold)', 'Loading history', `${n(s.matches)} matches and ${n(s.lines)} betting lines so far. ${s.days_left ? n(s.days_left) + ' days of results to go.' : n(s.lines_left) + ' matches left to check for a line.'} The exam comes next, then plays.`);
+  return box(x.passed ? 'var(--green)' : 'var(--red)', x.passed ? 'Passed its exam · tracking only' : 'Failed its exam · tracking only', x.passed ? 'Paper bets at 1u until live plays beat the closing line too.' : 'These plays are for watching, not betting.');
+}
+function pongModel(e) {
+  const r = earlyModel('pong|total'), x = DP.exam, pc = v => v == null ? '—' : `<span class="${cls(v)}">${sgnP(v * 100, 1)}%</span>`;
+  const line = (k, v) => `<div class="drow"><span>${k}</span><b>${v}</b></div>`;
+  const night = b => new Date(b.start).getHours() < 8, seg = (k, bs) => { const s = summ(bs.map(b => ({...b, src: 'o'}))); return line(k, `${rec(s)} · ROI ${pc(s.roi)} · CLV ${pc(s.clv)}`); };
+  e.innerHTML = pongBar() + (x ? `<div class="panel"><h3>Exam</h3>${line('Record', `${x.w}-${x.l}`)}${line('ROI', pc(x.roi))}${line('CLV', pc(x.clv))}${line('Betting every match', pc(x.all_roi))}${line('Accuracy (AUC, 0.50 = coin flip)', x.auc.toFixed(3))}${line('Edge needed to bet', Math.round(x.bar * 100) + '%')}
+      <div class="legend2">One test on ${x.days} days of matches the model had never seen, with the rules set beforehand. To pass: ${100}+ bets, a profit, and clearly positive CLV.</div></div>` : '') +
+    confPanel(r) + (r.all.length ? `<div class="panel"><h3>Live, by time of day</h3>${seg('8 AM to midnight', r.all.filter(b => !night(b)))}${seg('Midnight to 8 AM', r.all.filter(night))}</div>` : '') +
+    `<div class="legend2">Starts from bet365's price, then adjusts for how often this pair, each player and the league go over that number, how even the players are, the line move and how much they've played that day. Each match is priced once, up to 45 minutes before it starts.</div>`;
+  drawConf(r);
 }
 // +VIP: your bankroll (kept on this device), 1u = 2% of it, and what each of today's plays comes to
 const UNIT_BOTH = .02, myBank = () => { try { return +localStorage.getItem('bs2_bank') || 0; } catch (e) { return 0; } };
@@ -1414,7 +1440,7 @@ function drawPlays(e, Dd, now) {      // Today and Pending boxes, then Today's C
   const later = combined().filter(b => b.date > Dd && b.result === 'pending');       // locked already, for games after today
   const pendingBox = !later.length ? '' : `<details class="day dpend" data-p="1" ${POPEN ? 'open' : ''}><summary><span>Pending</span><span style="color:var(--muted)">${later.length} open</span></summary>
     ${earlyTable(later, Dd, TAB === 'both')}</details>`;                          // hidden until something is locked for a later day
-  e.innerHTML = (TAB === 'both' ? bankBar() : '') + `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
+  e.innerHTML = (TAB === 'both' ? bankBar() : isT() ? pongBar() : '') + `<details class="day ${dc}" ${EOPEN ? 'open' : ''}><summary><span>Today</span><span>${g ? `<span class="${cls(t.u)}">${rec(t)} · ${sgnP(t.u)}u</span>` : ''}${t.pending ? `<span style="color:var(--muted)">${g ? ' · ' : ''}${t.pending} open</span>` : ''}</span></summary>
     ${bs.length ? earlyTable(bs, Dd, TAB === 'both') : '<div class="empty" style="padding:4px 14px 14px">No plays today.</div>'}</details>` + pendingBox + clvTodayPanel();
   fitBets(e); bindBank(e); bindPicks(e);
   e.querySelectorAll('details.day').forEach(x => x.addEventListener('toggle', () => { if (x.dataset.p) POPEN = x.open; else EOPEN = x.open; }));
@@ -1831,7 +1857,13 @@ async function load() {
   D_ = d; D = d;
   if (Array.isArray(d.live_markets) && d.live_markets.length) GROUPS = d.live_markets;
   if (!typing()) render();
-  loadEarly();
+  loadEarly(); loadPong();
+}
+async function loadPong() {
+  for (const u of ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/pong.json', 'pong.json']) {
+    try { const r = await fetch(u + '?t=' + Date.now(), {cache: 'no-store'}); if (r.ok) { DP = await r.json(); break; } } catch (e) {}
+  }
+  if (isT() && !typing()) render();
 }
 async function loadEarly() {
   for (const u of ['https://raw.githubusercontent.com/michaelmoshier1-rgb/bet-slip/main/docs/early.json', 'early.json']) {
