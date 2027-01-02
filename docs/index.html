@@ -1266,6 +1266,16 @@ const CHEERS = [];                       // 25 openers x 20 closers = 500 lines,
 CLOSE.forEach(c => OPEN.forEach(o => CHEERS.push(t => `${o} ${c(t)}`)));
 function counts(b) { return b.start >= '2026-12-29'; }   // every +Cukey play from Dec 29 on, win or lose, so the results post matches the +Cukey tab (that day's early games were locked and saved the night before)
 const at = s => new Date(s || 0).getTime() || 0;      // each post carries the moment it was made; the tab shows the newest on top
+const xlen = t => [...t].length + (t.match(/[⭐✅❌🏀🥒]/gu) || []).length;      // as X counts it: these emoji are 2 each
+// the VIP season record under a VIP post, same as Cukey_'s VIP line. With a play: as it stood right after that win, so an older post never changes.
+// It says so while it still counts plays from before they were live
+function vipRec(upto) {
+  const o = b => [at(b.graded_at), at(b.start), b.key], before = (a, b) => { const x = o(a), y = o(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return true; };
+  const g = plays().filter(b => b.vip && b.res && (!upto || before(b, upto)));
+  if (!g.length) return '';
+  const n = r => g.filter(b => b.res === r).length, u = g.reduce((a, b) => a + (b.profit || 0), 0), risk = g.reduce((a, b) => a + (b.res === 'push' ? 0 : b.units), 0), sg = x => x < 0 ? '-' : '+';
+  return `\n\nVIP season record\n${n('win')}-${n('loss')}${n('push') ? '-' + n('push') : ''} | ${sg(u)}${Math.abs(u).toFixed(1)}u${risk ? ` (${sg(u)}${Math.abs(100 * u / risk).toFixed(1)}% ROI)` : ''}${g.some(b => !counts(b)) ? '\nBacktest included' : ''}`;
+}
 function winPosts() {                   // graded WINS from Cukey_ plays, today's card + yesterday's (6 AM rollover)
   const out = [], used = new Set(), usedO = new Set(), usedC = new Set(), usedK = new Set();
   const et = d => new Date(d).toLocaleDateString('en-CA', {timeZone: 'America/New_York'});
@@ -1282,9 +1292,8 @@ function winPosts() {                   // graded WINS from Cukey_ plays, today'
       used.add(i); usedO.add(i % OPEN.length); usedC.add(Math.floor(i / OPEN.length));
       let k = (h >>> 5) % KICK.length; while (usedK.has(k) && usedK.size < KICK.length) k = (k + 1) % KICK.length; usedK.add(k);
       const u = (b.profit || 0), head = `${b.vip ? '⭐ VIP WINNER ⭐\n' : ''}${play} | +${u.toFixed(1)}u ${b.vip ? '✅✅✅' : '✅'}\n——————\n`;
-      let txt = `${head}${CHEERS[i](tname)} ${KICK[k]}`;
-      if ([...txt].length > 280) txt = `${head}${CHEERS[i](tname)}`;
-      WINTXT[b.key] = [...txt].length <= 280 ? txt : txt.slice(0, 277) + '…';
+      const vr = b.vip ? vipRec(b) : '', fits = [`${CHEERS[i](tname)} ${KICK[k]}`, CHEERS[i](tname), KICK[k]].map(x => head + x + vr);      // too long: a shorter line, never a cut-off one
+      WINTXT[b.key] = fits.find(x => xlen(x) <= 280) || fits[2];
       out.push({t: at(b.graded_at), h: `<div class="panel post winpost"><div class="ph"><span>Winner · ${b.sport.toUpperCase()} · ${b.mname || ''}</span><button class="cpy" data-k="__win|${b.key}">Copy</button></div><pre class="ptxt">${WINTXT[b.key]}</pre><div class="pmeta">${[...WINTXT[b.key]].length}/280</div></div>`});
     });
   return out;
@@ -1312,12 +1321,9 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
 function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
   const V = plays().filter(b => b.vip).sort((a, b) => a.locked_at.localeCompare(b.locked_at));
   const day = b => new Date(b.start).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric'});
-  const g = V.filter(b => b.res), w = g.filter(b => b.res === 'win').length, l = g.filter(b => b.res === 'loss').length, pu = g.length - w - l, u = g.reduce((a, b) => a + (b.profit || 0), 0);
-  // the season record, same as Cukey_'s VIP line; it says so while it still counts plays from before they were live
-  const rec = !g.length ? '' : `\n\nVIP season record\n${w}-${l}${pu ? '-' + pu : ''} | ${u < 0 ? '-' : '+'}${Math.abs(u).toFixed(1)}u${g.some(b => !counts(b)) ? ' (backtest included)' : ''}`;
   return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
     const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
-    WINTXT[k] = `⭐ New VIP play ⭐\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nLive now in the VIP tab${rec}\n\nSubscribe for VIP Access https://therealcukey.github.io/`;
+    WINTXT[k] = `⭐ New VIP play ⭐\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nLive now in the VIP tab${vipRec()}\n\nSubscribe for VIP Access https://therealcukey.github.io/`;
     return {t: at(b.locked_at), h: `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`}; });
 }
 function postsTab() {
