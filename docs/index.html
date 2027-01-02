@@ -1318,12 +1318,12 @@ function recap(off = 1) {              // Cukey_ results for a day (plays with a
   const text = g.length ? `${off ? 'Yesterdays' : 'Todays'} Results\n\n${lbl}\n${wl(tg)} | ${u1(tg.u)}\n———\n\n` + [fr.length ? part('Free Plays', tf) : '', v.length ? part('⭐ VIP', tv) : ''].filter(Boolean).join('\n\n') : '';
   return {text, day, lbl, pend, n: ps.length, t: Math.max(0, ...g.map(b => at(b.graded_at)))};      // t = when its last game was graded
 }
-function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game; Play 2, 3... keeps the tweets from being duplicates
+function vipNews() {                    // "a VIP play is up" tweet for each open VIP play, newest first. Never says which game
   const V = plays().filter(b => b.vip).sort((a, b) => a.locked_at.localeCompare(b.locked_at));
   const day = b => new Date(b.start).toLocaleDateString('en-US', {timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric'});
   return V.filter(b => b.result === 'pending' && new Date(b.start).getTime() > Date.now()).reverse().map(b => {
-    const n = V.filter(x => day(x) === day(b)).findIndex(x => x.key === b.key) + 1, k = 'new|' + b.key;
-    WINTXT[k] = `⭐ New VIP play ⭐\n${b.sport.toUpperCase()} | ${day(b)}${n > 1 ? ' | Play ' + n : ''} | ${b.units}u\n\nLive now in the VIP tab${vipRec()}\n\nSubscribe for VIP Access https://therealcukey.github.io/`;
+    const k = 'new|' + b.key;
+    WINTXT[k] = `⭐ New VIP play ⭐\n${b.sport.toUpperCase()} | ${day(b)} | ${b.units}u\n\nLive now in the VIP tab${vipRec()}\n\nSubscribe for VIP Access https://therealcukey.github.io/`;
     return {t: at(b.locked_at), h: `<div class="panel post"><div class="ph"><span>New VIP play · ${b.play}</span><button class="cpy" data-k="__win|${k}">Copy</button></div><pre class="ptxt">${WINTXT[k]}</pre><div class="pmeta">${[...WINTXT[k]].length}/280</div></div>`}; });
 }
 function postsTab() {
