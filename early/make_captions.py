@@ -1,6 +1,8 @@
 """Builds captions.json: the short, general reasons posted with each play. Mike's rule (Jan 1): never show how the model works, so no stats, ratings, line talk
-or "our number". Each caption = one main idea + one supporting idea, both written by hand below; {a|b} picks a wording. No claims about a team's facts
+or "our number". Each caption = two ideas + one or two supporting lines, all written by hand below; {a|b} picks a wording. No claims about a team's facts
 (records, injuries, venue): only what we expect or what could happen. usage: python make_captions.py"""
+import collections
+import functools
 import json
 import os
 import random
@@ -354,23 +356,39 @@ focus|We expect them to compete for forty minutes.
 focus|We like teams that don't go away.
 focus|We trust this group to battle.
 focus|Nothing comes easy against a team that fights."""
-PK_A = """a|We expect this side to {control the game|set the tone} in a coin-flip spot.
-b|We like this team to {make the winning plays|get the big stops} late.
-c|We see the {better matchups|better looks} going this side's way.
-d|We expect steady guard play to {be the difference|decide this}.
-e|We like this team to {win the glass|finish possessions} here.
-f|Shooting droughts {could|might} hurt the other side in this one.
-g|The pace {should|could} suit this side.
-h|We see this team {answering every run|closing strong}."""
-PK_B = """i|We just need them to win.
-j|We think this is the right side.
-k|We trust them in a close one.
-l|We like how this one finishes.
-m|No points needed here.
-n|We're backing the team we trust more.
-o|A few key stops {should|could} do it.
-p|We like the matchup."""
-SIZES = dict(over=(OVER_A, OVER_B, 1500), under=(UNDER_A, UNDER_B, 1300), favorite=(FAV_A, FAV_B, 1100), underdog=(DOG_A, DOG_B, 1100), pick=(PK_A, PK_B, 40))
+PK_A = """ctrl|We expect this side to {control the game|set the tone} in a coin-flip spot.
+ctrl|We like this team to {take charge|look like the steadier side} early.
+off|We see the {better matchups|better looks} going this side's way.
+off|We like this offense to {find good looks|stay in rhythm} all game.
+def|We like this defense to {get the big stops|make things tough} late.
+def|Shooting droughts {could|might} hurt the other side in this one.
+reb|We like this team to {win the glass|finish possessions} here.
+reb|Second chances {could|should} tilt a close game our way.
+guard|We expect steady guard play to {be the difference|decide this}.
+guard|Taking care of the ball {should|could} separate these two.
+tempo|The pace {should|could} suit this side.
+tempo|We see this team playing at {its own speed|the pace it wants}.
+paint|We expect this side to {win the paint|get what it wants inside}.
+paint|Trips to the free throw line {could|might} swing this one.
+run|We see this team {answering every push|closing strong}.
+run|One good stretch after halftime {could|should} decide it."""
+PK_B = """ctrl|We just need them to win.
+ctrl|We trust them in a close one.
+off|They have enough ways to score.
+def|A few key stops {should|could} do it.
+reb|Winning the boards goes a long way.
+guard|We like the ball in their hands late.
+tempo|They can win this fast or slow.
+paint|Easy points inside would settle this down.
+run|We like how this one finishes.
+focus|We think this is the right side.
+focus|No points needed here.
+focus|We're backing the team we trust more.
+match|We like the matchup.
+match|We see more edges on this side than the other."""
+# getting 10 points or more: nothing about winning it outright or a game that's close at the end
+LONG = lambda s: "\n".join(x for x in s.strip().split("\n") if not re.search("upset|outright|final|closer than|lead changes|right there|ball in their hands|one good shooting|flip this|better for this side|real problems|Every point|swing this|close finish", x))
+SIZES = dict(over=(OVER_A, OVER_B, 1500), under=(UNDER_A, UNDER_B, 1300), favorite=(FAV_A, FAV_B, 1100), underdog=(DOG_A, DOG_B, 650), longshot=(LONG(DOG_A), LONG(DOG_B), 450), pick=(PK_A, PK_B, 40))
 
 
 def parse(s):
@@ -381,37 +399,72 @@ def spin(s, r):
     return re.sub(r"\{([^{}]*)\}", lambda m: r.choice(m.group(1).split("|")), s)
 
 
+SKIP = {"this", "that", "them", "they", "like", "should", "could", "might", "side", "team", "expect", "here", "with", "both", "will", "want", "would", "from", "teams", "game"}
+LINKS = ["Also, ", "Plus, ", "On top of that, ", "And ", "", "", ""]
+ROOM = (176, 192)                 # the longest play line leaves about this much of the 280 characters; tails fill the rest on shorter ones
+
+
+@functools.lru_cache(None)
+def words(t):
+    return {w.rstrip("s") for w in re.findall(r"[a-z]{4,}", re.sub(r"[{}|]", " ", t.lower()))} - SKIP
+
+
+def start(t):
+    return " ".join(t.split()[:2])
+
+
 def build(A, B, n, seed):
-    """n captions, no two alike and no (idea, support) pair used twice. Ideas go round in full before any comes back."""
-    r, A, B, used, out, seen = random.Random(seed), parse(A), parse(B), set(), [], set()
-    words = lambda s: {w for w in re.findall(r"[a-z]{4,}", re.sub(r"[{}|]", " ", s.lower()))} - {"this", "that", "them", "they", "like", "should", "could", "might", "side", "team", "expect", "here", "with", "both", "will", "want", "would", "from", "teams"}
-    clash = lambda i, j: A[i][0] == B[j][0] or len(words(A[i][1]) & words(B[j][1])) >= 1
-    ra, rb = [], []
+    """n captions, no two alike: an idea, a second idea, then one or two supporting lines, all on different themes. Main ideas go round in full before any
+    comes back, and the rest are always the least recently used that fit. Each keeps a few spare closing lines (tails) for posts with room left."""
+    r, A, B, out, seen = random.Random(seed), parse(A), parse(B), [], set()
+    uA, uB, order = collections.Counter(), collections.Counter(), []
     while len(out) < n:
-        if not ra:
-            last = [x[0] for x in out[-len(A) // 3:]]
-            ra = r.sample(range(len(A)), len(A))
-            ra = [i for i in ra if i not in last] + [i for i in ra if i in last]
-        i = ra.pop(0)
-        if not rb:
-            rb = r.sample(range(len(B)), len(B))
-        recent = {x[1] for x in out[-len(B) // 3:]}
-        js = [j for j in rb if not clash(i, j) and (i, j) not in used] or [j for j in r.sample(range(len(B)), len(B)) if not clash(i, j) and (i, j) not in used and j not in recent] \
-            or [j for j in range(len(B)) if (i, j) not in used and not clash(i, j)]
-        if not js:
-            continue
-        j = js[0]
-        if j in rb:
-            rb.remove(j)
-        t = spin(A[i][1], r) + " " + spin(B[j][1], r)
-        if t in seen:
-            continue
-        used.add((i, j)), seen.add(t), out.append((i, j, t))
-    return [x[2] for x in out]
+        if not order:
+            order = r.sample(range(len(A)), len(A))
+            if out and order[0] == out[-1][0]:
+                order.reverse()
+        i = order.pop(0)
+        for _ in range(400):
+            used, W, parts = {A[i][0]}, set(words(A[i][1])), [spin(A[i][1], r)]
+
+            def add(L, count, skip=()):
+                c = [j for j in range(len(L)) if j not in skip and L[j][0] not in used and not words(L[j][1]) & W]
+                c = sorted(c, key=lambda j: count[j] + 2.5 * r.random())
+                for j in c:
+                    t = spin(L[j][1], r)
+                    if start(t) != start(parts[-1]) and sum(start(x) == start(t) for x in parts) < 2:
+                        used.add(L[j][0]), W.update(words(L[j][1]))
+                        return j, t
+                return None
+            a = add(A, uA, (i,))
+            if not a:
+                continue
+            k = r.choice(LINKS)
+            parts.append(k + (a[1][0].lower() + a[1][1:] if k else a[1]))
+            js = []
+            while len(" ".join(parts)) < ROOM[0]:
+                b = add(B, uB)
+                if not b:
+                    break
+                js.append(b[0]), parts.append(b[1])
+            t = " ".join(parts)
+            if not js or len(js) > 2 or not ROOM[0] <= len(t) <= ROOM[1] or t in seen:
+                continue
+            tails = [j for j in range(len(B)) if j not in js and not words(B[j][1]) & W and start(B[j][1]) != start(parts[-1]) and sum(start(x) == start(B[j][1]) for x in parts) < 2 and "{" not in B[j][1]]
+            r.shuffle(tails)
+            pick = {}
+            for j in tails:
+                pick.setdefault(len(B[j][1]) // 4, j)          # one of each length
+            uA[a[0]] += 1
+            uB.update(js)
+            seen.add(t)
+            out.append((i, t, sorted(pick.values(), key=lambda j: -len(B[j][1]))))
+            break
+    return dict(tails=[b[1] for b in B], list=[[t, x] for _, t, x in out])
 
 
 if __name__ == "__main__":
     X = {k: build(a, b, n, k) for k, (a, b, n) in SIZES.items()}
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "captions.json"), "w") as f:
-        json.dump(X, f, indent=0, ensure_ascii=False)
-    print({k: (len(v), len(set(v)), max(map(len, v))) for k, v in X.items()})
+        json.dump(X, f, separators=(",", ":"), ensure_ascii=False)
+    print({k: (len(v["list"]), len({x[0] for x in v["list"]}), min(len(x[0]) for x in v["list"]), max(len(x[0]) for x in v["list"])) for k, v in X.items()})

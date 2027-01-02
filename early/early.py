@@ -43,7 +43,8 @@ P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.j
 P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays both models lock (+CLV): Cukey_'s VIP page
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "captions.json")) as _f:
     CAPTIONS = json.load(_f)
-CAP_START = {"over": 531, "under": 281, "favorite": 83, "underdog": 47, "pick": 0}      # captions already used in Cukey_'s archive
+CAP_V = 2                 # raise it when captions.json is rebuilt: every stored post is then written again
+CAP_START = {"over": 531, "under": 281, "favorite": 83, "underdog": 22, "longshot": 25, "pick": 0}      # captions already used in Cukey_'s archive
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total")}
 MIN_CLV = 0.01
@@ -530,11 +531,11 @@ def both_bets(bets, slip, G=None):
 
 
 def style(b):
-    """Which captions fit a play: over, under, favorite, underdog or pick (a pick'em)."""
+    """Which captions fit a play: over, under, favorite, underdog, longshot (getting 10 or more) or pick (a pick'em)."""
     if b["mkt"] == "total":
         return b["side"]
     x = b["line"] if b["side"] == "home" else -b["line"]
-    return "favorite" if x < 0 else "underdog" if x > 0 else "pick"
+    return "favorite" if x < 0 else "pick" if x == 0 else "underdog" if x < 10 else "longshot"
 
 
 def write_post(b, n):
@@ -547,7 +548,10 @@ def write_post(b, n):
         x = b["line"] if b["side"] == "home" else -b["line"]
         play = f"{b['home_name'] if b['side'] == 'home' else b['away_name']} {'PK' if x == 0 else f'{x:+g}'} {pr}"
     C = CAPTIONS[style(b)]
-    return f"{VC.SPORTS[b['sport']]['label']} {'🏒' if b['sport'] == 'nhl' else '🏀'}\n{day}\n\n{play} | {b['units']:g}u\n\n{C[n % len(C)]}"
+    text, tails = C["list"][n % len(C["list"])]
+    head = f"{VC.SPORTS[b['sport']]['label']} {'🏒' if b['sport'] == 'nhl' else '🏀'}\n{day}\n\n{play} | {b['units']:g}u\n\n"
+    room = 280 - len(head) - 1 - len(text) - 1                      # X's limit, the emoji counting as 2
+    return head + text + next((" " + C["tails"][j] for j in tails if len(C["tails"][j]) <= room), "")      # the longest closing line that still fits
 
 
 def add_posts(B, V, now):
@@ -556,7 +560,7 @@ def add_posts(B, V, now):
     P, Q = load(P_POSTS, {}) or {}, load(P_VIP, {}) or {}
     was, gid, got, nxt = json.dumps([P, Q]), lambda k: k.split("|", 1)[1], {}, dict(CAP_START)
     for D in (P, Q):
-        for k in [k for k, x in D.items() if "n" not in x]:          # the old write-ups, with stats in them
+        for k in [k for k, x in D.items() if x.get("v") != CAP_V]:    # written with an older set of captions
             del D[k]
         for k, x in D.items():
             got[gid(k)] = (x["s"], x["n"])
@@ -566,7 +570,7 @@ def add_posts(B, V, now):
         if b["key"] not in D:
             if got.get(g, (None,))[0] != s:
                 got[g], nxt[s] = (s, nxt[s]), nxt[s] + 1
-            D[b["key"]] = dict(text=write_post(b, got[g][1]), s=s, n=got[g][1], at=now.isoformat(timespec="minutes"))
+            D[b["key"]] = dict(text=write_post(b, got[g][1]), s=s, n=got[g][1], v=CAP_V, at=now.isoformat(timespec="minutes"))
         b["post"] = D[b["key"]]["text"]
     if json.dumps([P, Q]) != was:
         save(P_POSTS, P)
