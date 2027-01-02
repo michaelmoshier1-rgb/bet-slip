@@ -1,13 +1,11 @@
 """One-time export for Cukey_'s archives and Results: the NCAAB plays today's +Cukey rules (3u and up) would have taken before the
 tracked record starts (REPLAY_FROM), last season and this one, with the ones Bet Slip also liked marked VIP. A walk-forward backtest,
-labelled "Backtest" on the site. Nothing here feeds +Cukey or +CLV. Write-ups use every team's ratings as of the morning before the game.
+labelled "Backtest" on the site. Nothing here feeds +Cukey or +CLV.
 usage: python history_export.py bs.pkl out.json   (bs.pkl = Bet Slip's own walk-forward picks, totals re-centered daily by TBIAS and gaps over MAX_GAP skipped, as live)"""
-import bisect
-import inspect
+import collections
 import json
 import os
 import sys
-from datetime import date, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import early as E  # noqa: E402
@@ -18,24 +16,10 @@ from vault import slip as S  # noqa: E402
 FROM = "2025-08-01"
 
 
-def snapshots(G):
-    """{day: (teams, league)}: Bet Slip's ratings as of each morning."""
-    src = inspect.getsource(E.SR.build)
-    hook = "        # ---- rate today's games with what was known this morning ----\n"
-    assert src.count(hook) == 1
-    src = src.replace(hook, "        SNAP[d.isoformat()] = ({tid: dict(adj_o=float(O[i]), adj_d=float(D[i]), adj_em=float(O[i] - D[i]), tempo=float(T[i]), elo=elo[tid])\n"
-                      "                                for tid, i in idx.items() if seen[i] or gcount[i] >= 1}, dict(lg=lg, tempo=lgT)) if d.isoformat() >= '" + FROM + "' else None\n" + hook)
-    ns = dict(vars(E.SR), SNAP={})
-    exec(src, ns)
-    ns["build"](G)
-    return {k: v for k, v in ns["SNAP"].items() if v}
-
-
 def main(bs, out):
     sp, rows = "ncaab", []
     G = E.games(sp)
-    R, by, snap = E.features(sp, G), {g["id"]: g for g in G}, snapshots(G)
-    days = sorted(snap)
+    R, by = E.features(sp, G), {g["id"]: g for g in G}
     B = pd.read_pickle(bs)
     B = {(r.id, r.mk, r.side): S.units_of(r.mk, r.gap) for r in B[B.bet].itertuples()}
     for mk in E.MARKETS[sp]:
@@ -60,12 +44,9 @@ def main(bs, out):
                 win = 0.0 if q == 0 else E.am_dec(price) - 1 if q > 0 else -1.0
                 h, a = g["home"], g["away"]
                 b = dict(key=f"hist|{sp}|{g['id']}|{mk}", sport=sp, mkt=mk, start=g["start"], side=side, line=o[0], price=round(price), units=u,
-                         our_line=round(-target if mk == "spread" else target, 2), result="push" if q == 0 else "win" if q > 0 else "loss", profit=round(win * u, 4), clv=round(c, 4),
+                         result="push" if q == 0 else "win" if q > 0 else "loss", profit=round(win * u, 4), clv=round(c, 4),
                          away=a.get("abbr"), home=h.get("abbr"), away_name=a.get("short") or a.get("name"), home_name=h.get("short") or h.get("name"),
                          away_id=str(a["id"]), home_id=str(h["id"]))
-                lock = (date.fromisoformat(g["start"][:10]) - timedelta(days=1)).isoformat()
-                teams, lg = snap[days[min(bisect.bisect_left(days, lock), len(days) - 1)]]
-                b["post"] = E.write_post(b, {str(k): v for k, v in teams.items()}, lg)
                 us = B.get((g["id"], mk, side))
                 if us is not None:
                     b["vu"] = (u + us) / 2                 # VIP size: the average of the two models' sizes, as on +CLV
@@ -75,6 +56,11 @@ def main(bs, out):
                 rows.append(b)
         print(mk, len(rows), flush=True)
     rows.sort(key=lambda b: (b["start"], b["key"]))
+    n = collections.Counter()
+    for b in rows:                                         # captions in order; early.py's CAP_START picks up where these end
+        b["post"] = E.write_post(b, n[E.style(b)])
+        n[E.style(b)] += 1
+    print("CAP_START", dict(n))
     with open(out, "w") as f:
         json.dump(dict(note="Backtest: plays today's rules would have taken, not plays that were posted", bets=rows), f, separators=(",", ":"), ensure_ascii=False)
     D = pd.DataFrame(rows)

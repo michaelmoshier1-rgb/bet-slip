@@ -41,6 +41,9 @@ DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
 P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.json")
 P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays both models lock (+CLV): Cukey_'s VIP page
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "captions.json")) as _f:
+    CAPTIONS = json.load(_f)
+CAP_START = {"over": 531, "under": 281, "favorite": 83, "underdog": 47, "pick": 0}      # captions already used in Cukey_'s archive
 OUT = os.path.join(ROOT, "docs", "early.json")
 MARKETS = {"ncaab": ("spread", "total")}
 MIN_CLV = 0.01
@@ -526,64 +529,48 @@ def both_bets(bets, slip, G=None):
     return sorted(out, key=lambda b: (b["date"], b["start"], b["key"]))
 
 
-def write_post(b, teams, lg):
-    """A +Early play's write-up, filled in from a template: date, play, units, why, pace, efficiency and Elo. No AI. The reason given
-    is always one the numbers back up. teams: {id: ratings row} and lg: league averages, both from Bet Slip's Ratings (Cukey's run)."""
-    n = lambda x: "PK" if x == 0 else f"{x:+g}"
-    tot, h = b["mkt"] == "total", 1 if b["side"] == "home" else -1
-    pr, u, ours = f"({b['price']:+.0f})", f"{b['units']:g}u", b.get("our_line")
-    ours = None if ours is None else round(ours if tot else h * ours, 1)
-    A, H = teams.get(b["away_id"]), teams.get(b["home_id"])
-    day = datetime.fromisoformat(b["start"]).strftime("%a, %b %-d")
-    pair = lambda k, lab, f="{:.1f}", avg=None: f"{lab}: {b['away']} {f.format(A[k])}, {b['home']} {f.format(H[k])}" + (f" (avg {avg:.1f})" if avg else "")
-    ok = bool(b["sport"] == "ncaab" and A and H and lg)          # the ratings are college teams only; ids repeat across sports
-    if ours is not None and (ours - b["line"] if tot else ours - h * b["line"]) * ((1 if b["side"] == "over" else -1) if tot else -1) <= 0:
-        ours = None                                                 # the edge is in the price, not the number: don't quote it
-    if tot:
-        over = b["side"] == "over"
-        play, sg = f"{b['away_name']}/{b['home_name']} {'o' if over else 'u'}{b['line']:g} {pr}", 1 if over else -1
-        why, eff = "We expect this one to go " + ("over." if over else "under."), "adj_o"
-        if ok:
-            pace, off, dfn = sg * (A["tempo"] + H["tempo"] - 2 * lg["tempo"]), sg * ((A["adj_o"] + H["adj_o"]) / 2 - lg["lg"]), sg * ((A["adj_d"] + H["adj_d"]) / 2 - lg["lg"])
-            if pace >= 1.5:
-                why = "We expect a fast pace to push this over." if over else "We expect a slow pace to keep this under."
-            elif max(off, dfn) >= 1:
-                eff = "adj_o" if off >= dfn else "adj_d"
-                adj = {("adj_o", 1): "efficient", ("adj_d", 1): "soft", ("adj_o", -1): "inefficient", ("adj_d", -1): "strong"}[(eff, sg)]
-                side, x = "offense" if eff == "adj_o" else "defense", [(sg * (t[eff] - lg["lg"]), nm) for t, nm in ((A, b["away_name"]), (H, b["home_name"]))]
-                who = f"two {adj} {side}s" if min(x)[0] > 0 else f"{max(x)[1]}'s {adj} {side}"          # both teams only if it's true of both
-                why = f"We expect {who} to " + ("push this over." if over else "keep this under.")
-        if ours is not None:
-            why += f" Our number: {ours:g}."
-        stats = [pair("tempo", "Pace", avg=lg["tempo"]), pair(eff, "Off eff" if eff == "adj_o" else "Def eff", avg=lg["lg"])] if ok else []
+def style(b):
+    """Which captions fit a play: over, under, favorite, underdog or pick (a pick'em)."""
+    if b["mkt"] == "total":
+        return b["side"]
+    x = b["line"] if b["side"] == "home" else -b["line"]
+    return "favorite" if x < 0 else "underdog" if x > 0 else "pick"
+
+
+def write_post(b, n):
+    """A play's write-up: date, play, units and caption number n for its style. The captions (captions.json, made by make_captions.py) are short general
+    reasons, on purpose: nothing about ratings, stats or our number, so nobody can work out how the model thinks (Mike, Jan 1)."""
+    day, pr = datetime.fromisoformat(b["start"]).strftime("%a, %b %-d"), f"({b['price']:+.0f})"
+    if b["mkt"] == "total":
+        play = f"{b['away_name']}/{b['home_name']} {'o' if b['side'] == 'over' else 'u'}{b['line']:g} {pr}"
     else:
-        team, s = b["home_name"] if h == 1 else b["away_name"], h * b["line"]
-        play = f"{team} {n(s)} {pr}"
-        why = f"We like {team} at this number."
-        if ours is not None:
-            if ours < 0:
-                why = f"We expect {team} to win by about {-ours:g}" + (f", more than the {-s:g} they're laying." if s < 0 else f", and they're getting {s:g}." if s > 0 else ".")
-            else:
-                why = f"We expect {team} to " + ("keep it close." if ours <= 12 else "stay inside this number.") + f" Our number: {n(ours)}."
-        stats = [pair("adj_em", "Net eff", "{:+.1f}"), pair("adj_o", "Off eff", avg=lg["lg"]), pair("tempo", "Pace", avg=lg["tempo"])] if ok else []
-    if ok:
-        stats.append(pair("elo", "Elo", "{:.0f}"))
-    head = f"{VC.SPORTS[b['sport']]['label']} {'🏒' if b['sport'] == 'nhl' else '🏀'}\n{day}\n\n{play} | {u}\n\n{why.rstrip('.')}"
-    while stats and len(head + "\n\n" + "\n".join(stats)) + 1 > 280:         # 280 characters, the emoji counting as 2
-        stats.pop(-2 if len(stats) > 1 else 0)
-    return head + ("\n\n" + "\n".join(stats) if stats else "")
+        x = b["line"] if b["side"] == "home" else -b["line"]
+        play = f"{b['home_name'] if b['side'] == 'home' else b['away_name']} {'PK' if x == 0 else f'{x:+g}'} {pr}"
+    C = CAPTIONS[style(b)]
+    return f"{VC.SPORTS[b['sport']]['label']} {'🏒' if b['sport'] == 'nhl' else '🏀'}\n{day}\n\n{play} | {b['units']:g}u\n\n{C[n % len(C)]}"
 
 
-def add_posts(X, slip, now, path=P_POSTS):
-    """Write each play's post once, the moment it locks, and keep it: the stats stay as they were at the lock."""
-    P, new = load(path, {}) or {}, 0
-    teams, lg = {str(t["id"]): t for t in ((slip.get("teams") or {}).get("ncaab") or [])}, (slip.get("leagues") or {}).get("ncaab") or slip.get("league")
-    for b in X:
-        if b["key"] not in P and parse_t(b["start"]) > now:        # never written after the fact
-            P[b["key"]], new = dict(text=write_post(b, teams, lg), at=now.isoformat(timespec="minutes")), new + 1
-        b["post"] = (P.get(b["key"]) or {}).get("text")
-    if new:
-        save(path, P)
+def add_posts(B, V, now):
+    """Write each play's post once, the moment it locks, and keep it. Captions go in order within a style and only start over once all of them have been
+    used; CAP_START is where Cukey_'s archive (history.json) left off. A +VIP play has the same caption as its +Cukey copy."""
+    P, Q = load(P_POSTS, {}) or {}, load(P_VIP, {}) or {}
+    was, gid, got, nxt = json.dumps([P, Q]), lambda k: k.split("|", 1)[1], {}, dict(CAP_START)
+    for D in (P, Q):
+        for k in [k for k, x in D.items() if "n" not in x]:          # the old write-ups, with stats in them
+            del D[k]
+        for k, x in D.items():
+            got[gid(k)] = (x["s"], x["n"])
+            nxt[x["s"]] = max(nxt[x["s"]], x["n"] + 1)
+    for b in sorted([*B, *V], key=lambda b: (b["locked_at"], b["key"])):
+        D, g, s = P if b["key"].startswith("early|") else Q, gid(b["key"]), style(b)
+        if b["key"] not in D:
+            if got.get(g, (None,))[0] != s:
+                got[g], nxt[s] = (s, nxt[s]), nxt[s] + 1
+            D[b["key"]] = dict(text=write_post(b, got[g][1]), s=s, n=got[g][1], at=now.isoformat(timespec="minutes"))
+        b["post"] = D[b["key"]]["text"]
+    if json.dumps([P, Q]) != was:
+        save(P_POSTS, P)
+        save(P_VIP, Q)
 
 
 def clv_series(path, now, B):
@@ -606,8 +593,7 @@ def export(now, bets, G=None):
     X = both_bets(bets, slip.get("bets") or [], G)
     pair = {b["key"].replace("both|", "early|", 1) for b in X}          # +Early's side of each +Cukey play, any size: the line and price menus size from it
     A, B = B, shown(B, G)
-    add_posts(B, slip, now)
-    add_posts(X, slip, now, P_VIP)
+    add_posts(B, X, now)
     save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
