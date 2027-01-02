@@ -1220,6 +1220,7 @@ function draw(m) {
 document.addEventListener('click', e => { if (e.target.id === 'mine') { try { localStorage.setItem('bs2_mine', '1'); } catch (x) {} setTimeout(() => { if (isS()) draw(document.getElementById('main')); }, 300); } });
 setInterval(() => { if (isS() && !document.hidden && state !== 'out') get(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (isS() && !document.hidden) get(); });
+setTimeout(() => { if (pass() && !isS()) get(); }, 2000);      // opening this page at all tells the counter which connection is Mike's
 return {show(m) { draw(m); get(); }};
 })();
 // ---- Posts: ready-to-copy posts: Cukey_'s regular plays before tip, a "new VIP play" tweet when one locks (without the pick), winners (VIP ones marked), and the day's results (moved here from SplashMikey's +All, Dec 29). Write-ups come with each play (b.post)
