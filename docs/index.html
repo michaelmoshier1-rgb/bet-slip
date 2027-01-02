@@ -348,6 +348,7 @@ details.mdl .body{padding:0 12px 12px}
 .blt.be6 td:nth-last-child(2),.blt.be6 th:nth-last-child(2),.blt.bl5 td:nth-last-child(2),.blt.bl5 th:nth-last-child(2){text-align:center}.pkb{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;height:21px;margin:2px 0;background:#1c1c20;border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:600;color:#e8e8ea;font-variant-numeric:tabular-nums}
 .pkb i{font-style:normal;font-size:8px;color:var(--muted)}.pkb.mine{border-color:rgba(64,224,208,.6);color:var(--aqua)}.pkb select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
 .pkd{display:block;font-size:11px;color:var(--muted);line-height:1.45}.ps{font-style:normal;color:#ff5000}
+.scn.all,.scn.all b{color:var(--green)}
 .vsn{color:var(--muted);font-size:12px;line-height:1.7;padding:8px 0 0}.vsn a{color:var(--text);text-decoration:underline;text-underline-offset:2px}
 .sk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.sk .panel{margin:0;padding:11px 10px;min-width:0}.sk small{display:block;color:var(--muted);font-size:11.5px;font-weight:600}.sk b{display:block;font-size:19px;font-weight:800;color:var(--green);margin:3px 0 2px;font-variant-numeric:tabular-nums}.sk b.w{color:var(--text)}.sk i{display:block;font-style:normal;color:var(--muted);font-size:10.5px;line-height:1.35}
 .stb{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}.stb th{color:var(--muted);font-weight:600;font-size:11.5px;text-align:right;padding:4px 0}.stb td{text-align:right;padding:8px 0;border-top:1px solid var(--line)}.stb th:first-child,.stb td:first-child{text-align:left}.stb .g,.buy .g{color:var(--green);font-weight:700}
@@ -597,13 +598,17 @@ function betCells(b, now) {   // Tip / Matchup / Bet / Min, shared by Open bets 
       <td class="omn">${w == null ? '—' : fmtOdds(w)}</td>`;
 }
 const COLS = '<colgroup><col style="width:21%"><col style="width:18%"><col style="width:32%"><col style="width:13%"><col style="width:16%"></colgroup>';
+function scanLine() {                     // +Cukey's count on every tab: games due a line today that the model has been run on. Green once it's all of them
+  const s = DE && DE.scan; if (!s) return '';
+  return `<br><span class="scn${s.of && s.done >= s.of ? ' all' : ''}">Scanned <b>${s.done}/${s.of}</b></span>`;
+}
 function render() {
   if (!D_) return;
   const now = new Date(), Dd = betDay(now);
   { const ts = summ(combined().filter(b => b.date === Dd)), tg = ts.w + ts.l + ts.p;   // page glow follows today's units
     document.body.dataset.glow = !tg ? 'gold' : ts.u > 0.0001 ? 'up' : ts.u < -0.0001 ? 'down' : 'gold'; }
   { const t = summ(combined().filter(b => b.date === Dd)), col = t.u > 0.0001 ? 'var(--green)' : t.u < -0.0001 ? 'var(--red)' : 'var(--gold)';
-    document.getElementById('meta').innerHTML = `Updated <b>${tm(src().updated || D_.updated)}</b><br>Today's PnL <b>${rec(t)}</b> <b style="color:${col}">${sgnP(t.u)}u</b>`; }
+    document.getElementById('meta').innerHTML = `Updated <b>${tm(src().updated || D_.updated)}</b><br>Today's PnL <b>${rec(t)}</b> <b style="color:${col}">${sgnP(t.u)}u</b>${scanLine()}`; }
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
   document.querySelectorAll('#master button').forEach(b => b.classList.toggle('on', b.dataset.m === mTab()));
   document.getElementById('tabs').style.display = mTab() !== 'slip' ? 'none' : '';      // +Cukey has its own four

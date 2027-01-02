@@ -41,6 +41,7 @@ DIR = os.path.join(ROOT, "early", "data")
 P_BETS, P_CLV = os.path.join(DIR, "bets.json"), os.path.join(DIR, "clv_series.json")
 P_BOTH, P_POSTS = os.path.join(DIR, "both_clv.json"), os.path.join(DIR, "posts.json")
 P_VIP = os.path.join(DIR, "both_posts.json")          # write-ups for the plays both models lock (+CLV): Cukey_'s VIP page
+P_SCANS, RAN = os.path.join(DIR, "scans.json"), set()          # the games the model has been run on; RAN = in this pass
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "captions.json")) as _f:
     CAPTIONS = json.load(_f)
 CAP_V = 2                 # raise it when captions.json is rebuilt: every stored post is then written again
@@ -427,7 +428,43 @@ def backfill(now, bets, G, only=None):
     return n
 
 
+def opened(g):
+    """When this game's first line went up, or None."""
+    return next((x[0] for x in g.get("snaps") or [] if cur_of(x, "total") or cur_of(x, "spread")), None)
+
+
+def slate(now, G):
+    """The games +Cukey is waiting on or has run today (the header's Scanned count): not tipped yet, both teams at MIN_GAMES, and the line is due today. Openers go
+    up the day before, so that's tomorrow's games, plus today's that opened today or still haven't. Teams no book has priced all season (the small
+    schools D1 teams schedule) are left out: those games never get a line."""
+    d0, d1, out, priced = now.strftime("%Y-%m-%d"), (now + timedelta(days=1)).strftime("%Y-%m-%d"), [], set()
+    L = [g for g in G.get("ncaab") or [] if season(g["start"]) == season(now.isoformat())]
+    for g in L:
+        if opened(g) or g.get("espn_open"):
+            priced |= {str(g[x]["id"]) for x in ("home", "away")}
+    for g in L:
+        d, o = g["start"][:10], opened(g)
+        if d not in (d0, d1) or g.get("state") != "pre" or parse_t(g["start"]) <= now or g.get("_n", 0) < MIN_GAMES or not {str(g[x]["id"]) for x in ("home", "away")} <= priced:
+            continue
+        if d == d1 or not o or o[:10] == d0:
+            out.append(g)
+    return out
+
+
+def scanned(now, G, ran=()):
+    """{done, of}: how many of today's slate the model has been run on. ran = the games run just now; kept in scans.json."""
+    R = load(P_SCANS, None)
+    if R is None:                         # the first time: the lines already up were run before this was being written down
+        R = {g["id"]: opened(g) for g in slate(now, G) if opened(g)}
+    R.update({i: now.isoformat(timespec="minutes") for i in ran if i not in R})
+    R = {k: t for k, t in R.items() if t >= (now - timedelta(days=7)).strftime("%Y-%m-%d")}
+    save(P_SCANS, R)
+    S = slate(now, G)
+    return dict(done=sum(g["id"] in R for g in S), of=len(S))
+
+
 def scan(now, bets, G):
+    RAN.clear()
     if now.hour < QUIET_BEFORE:
         return 0
     n, today = 0, now.strftime("%Y-%m-%d")
@@ -443,6 +480,7 @@ def scan(now, bets, G):
                 continue
             if (FITS.get((sp, mk)) or [None])[0] != today:
                 FITS[(sp, mk)] = (today, fit(rows, sp, mk, today), fair_gap(rows, today) if sp == "nhl" else None)
+            RAN.add(g["id"])
             b = decide(sp, mk, g, cur, o, float(FITS[(sp, mk)][1]([r])[0]), now, tr=trust(sp, mk, bets), f=r["f"],
                        gap=FITS[(sp, mk)][2] and FITS[(sp, mk)][2](r))
             if not b:
@@ -598,7 +636,7 @@ def export(now, bets, G=None):
     pair = {b["key"].replace("both|", "early|", 1) for b in X}          # +Early's side of each +Cukey play, any size: the line and price menus size from it
     A, B = B, shown(B, G)
     add_posts(B, X, now)
-    save(OUT, dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
+    save(OUT, dict(updated=now.isoformat(timespec="minutes"), scan=scanned(now, G, RAN) if G else None, since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), unit_pct=UNIT_PCT, day_cap=0.3, trust={"|".join(k): trust(*k, bets) for k in TRUST0}, live_markets=["|".join(t["key"]) for t in TEST],
                    clv_today=clv_series(P_CLV, now, B), test={"|".join(t["key"]): dict(n=t["n"], clv=t["clv"], roi=t["roi"]) for t in TEST}, bets=B,
                    both=dict(updated=now.isoformat(timespec="minutes"), since=REPLAY_FROM, live_from=LIVE_FROM.get("at"), live_markets=list(TEST_BOTH), test=TEST_BOTH,
                              clv_today=clv_series(P_BOTH, now, X), bets=X, early=[b for b in A if b["key"] in pair])))
